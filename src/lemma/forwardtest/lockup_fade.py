@@ -171,7 +171,7 @@ def play(L: dict[str, Any], bars: dict[str, pd.Series], iwm: float, day: str) ->
     L["peak"], L["last"] = max(L["peak"], L["equity"]), day
     L["days"].append({"day": day, "equity": round(L["equity"], 2), "ret_pct": round(100 * (L["equity"] / before - 1), 4),
                       "names": len({k.split("|")[0] for k in L["positions"]}), "short": round(short / L["equity"], 4), "borrow": round(fees, 2)})
-    if L["equity"] <= L["peak"] * (1 - CLOCK.halt_pct / 100) and not L["killed"]:
+    if bot.closes(L, L["equity"], CLOCK.halt_pct) and not L["killed"]:
         L["killed"], L["orders"] = day, []
         for p in L["positions"].values():
             p |= {"exit": str(uf.after(day).date()), "why_exit": "stop rule"}

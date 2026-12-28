@@ -739,11 +739,14 @@ export interface ScanResult {
 export type PaperOrderType = 'market' | 'limit' | 'stop'
 /** Where a paper trade came from (src/lemma/forwardtest/setups.py): `possible` is never counted as evidence. */
 export interface PaperSetup { how: 'recorded' | 'matched' | 'possible'; strategy: string; spec: string; tf: string; grade: Grade | null; watch_only: boolean | null }
+/** A partial take-profit still to come: `pct` of the whole trade closes at `price`, the rest rides on. */
+export interface PaperTp { price: number; pct: number }
 export interface PaperOrder {
   id: string; symbol: string; market: string; side: Side; type: PaperOrderType; price: number | null; ref: number
   stop: number; target: number | null; qty: number; lots: number | null; currency: string | null; created: number
   leverage?: number // D-108: crypto, forex and commodity orders; missing on orders placed before it (1×)
   expires?: number // Screener limit orders only: when it ends unfilled
+  tps?: PaperTp[]
   setup?: PaperSetup | null
 }
 export interface PaperPosition {
@@ -753,6 +756,7 @@ export interface PaperPosition {
   /** D-128: set when the trade follows its strategy's own exits; missing or null on every other trade */
   exits?: { tf: string } | null
   parts?: { t: number; price: number; qty: number }[]; qty0?: number; booked?: { pnl: number }
+  tps?: PaperTp[] // nearest first; one that filled moves to `parts`
   /** the stop and target at the fill, before any was moved; missing on the oldest rows */
   init?: { stop: number; target: number | null }
   /** set once Close is pressed: the exit fills at the next bar's open */
@@ -780,6 +784,7 @@ export interface PaperOrderIn {
   symbol: string; side: Side; type: PaperOrderType; price: number | null; stop: number; target: number
   leverage?: number | null // crypto, forex, commodities; null = the highest whose liquidation sits past the stop
   at?: number | null // market orders: the price on screen, filled at once; null = the server's last price
+  tps?: PaperTp[]
 }
 export interface PaperCheck { id: string; label: string; pass: boolean; value: unknown; limit: unknown }
 /** `position`: a market order of Rassam's own, already filled. `order`: one that waits. */
@@ -861,6 +866,18 @@ export interface MoverRow {
   stage: 'early' | 'extended' | 'dumping' | 'quiet'; bias: 'long' | 'short' | null; why: string
 }
 export interface Movers { as_of: string; venue: VenueScope; rows: MoverRow[]; rules: string }
+// GET /api/signals and /api/signals/symbol: what every strategy written in code holds or trades next (src/lemma/forwardtest/signals.py)
+export type SignalMarket = 'idx' | 'crypto' | 'us' | 'other'
+export interface SignalAccount { name: string; grade: Grade; market: string; no_money: boolean }
+export interface Signal {
+  rule: string; side: 'long' | 'short' | 'hedged' | null // null: only an order so far
+  weight: number; price: number | null; entry: number | null; since: number | null; new: boolean
+  next: { does: 'enter' | 'exit' | 'resize'; side: 'long' | 'short' | 'hedged'; at: string | null; why: string | null; weight: number } | null
+}
+export interface SignalRow { ticker: string; symbol: string | null; long: number; short: number; hedged: number; next: number; new: number; newest: number | null; signals: Signal[] }
+export interface SignalTable { market: SignalMarket; began: number | null; accounts: Record<string, SignalAccount>; rows: SignalRow[]; idle: string[] }
+export interface SignalChange { t: number; rule: string; side: Signal['side']; was: Signal['side']; price: number | null }
+export interface SymbolSignals { symbol: string; began: number | null; accounts: Record<string, SignalAccount>; now: Signal[]; changes: SignalChange[] }
 /** The scan popup's Today view (src/lemma/screener/today.py): today's scans and every setup they matched. */
 export interface TodayRow {
   avoid?: WeakQuarter | null // IDX: the warning as it stands now
@@ -1555,6 +1572,8 @@ export const api = {
   sparklines: (symbols: string[]) => by50(symbols, (s) => request<{ sparks: Spark[] }>(`/api/sparklines?symbols=${s}`)).then((all) => ({ sparks: all.flatMap((r) => r.sparks) })),
   strategies: () => request<{ strategies: Strategy[] }>('/api/strategies'),
   paperBooks: () => request<{ books: CodedStrategy[] }>('/api/paper-books'),
+  signals: (market: SignalMarket) => request<SignalTable>(`/api/signals?market=${market}`),
+  symbolSignals: (symbol: string) => request<SymbolSignals>(`/api/signals/symbol?symbol=${encodeURIComponent(symbol)}`),
   backtests: () => request<{ backtests: BacktestSummary[] }>('/api/backtests'),
   strategyGrades: () => request<{ grades: StrategyGrade[] }>('/api/strategies/grades'),
   backtest: (id: string) => request<Backtest>(`/api/backtests/${encodeURIComponent(id)}`),
@@ -1650,7 +1669,7 @@ export const api = {
   /** `at`: the price on screen, used for Rassam's own positions (a bot's closes at the next bar's open) */
   paperClose: (id: string, at: number | null = null) => post<{ ok: boolean }>(`/api/paper/positions/${encodeURIComponent(id)}/close`, { at }),
   paperReverse: (id: string, at: number | null = null) => post<PaperPlaced>(`/api/paper/positions/${encodeURIComponent(id)}/reverse`, { at }),
-  paperAmend: (id: string, body: { stop?: number; target?: number }) =>
+  paperAmend: (id: string, body: { stop?: number; target?: number; tps?: PaperTp[] }) =>
     request<{ ok: boolean }>(`/api/paper/positions/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   bots: () => request<{ bots: Bot[] }>('/api/bots'),
   workflows: () => request<{ workflows: Flow[] }>('/api/workflows'),

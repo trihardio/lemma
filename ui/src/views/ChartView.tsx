@@ -33,7 +33,7 @@ const STRIP: { id: PanelId; label: string; icon: LucideIcon }[] = [
   { id: 'watchlist', label: 'Watchlist', icon: List },
   { id: 'plan', label: 'Trade plan', icon: Target },
   { id: 'paper', label: 'Paper broker', icon: Wallet },
-  { id: 'evidence', label: 'Evidence: backtests for this symbol', icon: FlaskConical },
+  { id: 'evidence', label: 'Evidence: strategies and backtests for this symbol', icon: FlaskConical },
   { id: 'liq', label: 'Liquidation map (crypto, estimated)', icon: Flame },
 ]
 

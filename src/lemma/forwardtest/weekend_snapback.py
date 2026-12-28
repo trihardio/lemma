@@ -188,7 +188,7 @@ def finish(L: dict[str, Any], now: float, q: dict[str, dict[str, float]], halt: 
         p["price"] = mid(q[p["sym"]]) if p["sym"] in q else p["price"]
     L["equity"] = L["balance"] + sum(p["qty"] * (p["price"] - p["entry"]) for p in L["lots"])
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - halt / 100):
+    if bot.closes(L, L["equity"], halt):
         L["killed"] = now
         sell(L, [(p, list(p["left"])) for p in L["lots"]], q, now)
         L["equity"] = L["balance"]

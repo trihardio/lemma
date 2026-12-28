@@ -266,7 +266,7 @@ def look(L: dict[str, Any], b: int, clock: Callable[[], float], bars: dict[str, 
     for p in L["lots"]:
         p["price"] = bars[p["sym"]][b][3] if b in bars[p["sym"]] else p["price"]  # a coin that is gone keeps its last price
     gone += [close(L, p, p["price"], now, "time") for p in list(L["lots"]) if p["due"] <= b]
-    if value(L, lambda p: p["price"]) <= L["peak"] * (1 - m.HALT / 100):
+    if bot.closes(L, value(L, lambda p: p["price"]), m.HALT):
         L["killed"], L["orders"] = now, []
         gone += [close(L, p, p["price"], now, "stop rule") for p in list(L["lots"])]
     book(L, gone)

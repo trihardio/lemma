@@ -63,6 +63,7 @@ One mark an answer, only with an id from this list. If nothing here fits, say th
 | `chart-side` | Side panels: Your watchlist, alerts, news and trades beside the chart. | Press Chart in the bar at the top, then look for Side panels. |
 | `screener` | Screener: A searchable table of every stock and coin. | Press Screener in the bar at the top. |
 | `screener-market` | Choosing the market: IDX is Indonesia, US is America, and Crypto is coins. | Press Screener in the bar at the top, then look for Market. |
+| `screener-signals` | Signals: What every strategy written in code holds now and trades next, with pretend money. | Press Screener in the bar at the top, press Scan setups, then Signals. |
 | `screener-bot` | Forward bot: A bot that takes trades with pretend money, by the rules, on its own. | Press Screener in the bar at the top, then Crypto, then look for Forward bot. |
 | `world` | World: The world economy on a map. | Press World in the bar at the top. |
 | `world-calendar` | Data calendar: When each country publishes its numbers. | Press World in the bar at the top, then Calendar. |

@@ -35,6 +35,7 @@ type Gesture =
 const TWO_POINT: Tool[] = ['trend', 'measure', 'range', 'infoline', 'extended']
 type TwoPoint = 'trend' | 'measure' | 'range' | 'infoline' | 'extended'
 const draftKind = (t: TwoPoint) => (t === 'infoline' || t === 'extended' ? 'trend' : t) // info and extended lines preview as trend lines
+const MAC = /Mac/.test(navigator.userAgent) // there ⌃-click is a right-click, so only ⌘ flips the magnet; elsewhere it is Ctrl
 const WEAK_PX = 12 // the weak magnet snaps only this close to an open, high, low or close
 const num = (v: string) => { const n = typedNumber(v); return n !== null && n > 0 ? n : null }
 
@@ -79,6 +80,8 @@ export function attachInput(env: InputEnv): () => void {
   const ts = chart.timeScale()
   let g: Gesture | null = null
   let lastPt: Pt = { x: 0, y: 0 } // the last point added to a brush stroke
+  let last: MouseEvent | null = null // where the pointer is, for a ⌘ pressed while it stands still
+  let flipped = false // true while that press or release is being shown
   let pressed: Pt | null = null // a press on no drawing: the chart pans, but if it doesn't move it selects the range under it
   // ⇧ held while drawing or dragging: horizontal lock (Rassam, 2026-11-29). A point keeps its reference's price (a line's
   // first point, a shape's previous point, a dragged point's own), so only its time moves. Read from every mouse event.
@@ -108,6 +111,17 @@ export function attachInput(env: InputEnv): () => void {
   }
 
   const snapFor = (tool: Tool) => (tool === 'range' ? 'off' : magnetNow()) // the range picks whole candles; prices don't matter
+
+  /** A tool in hand: the crosshair stands on the point a click would take, so a snap shows before anything is placed.
+   * With the magnet off the chart's own crosshair is already right, except just after ⌘ is let go (`back`). */
+  function aim(pt: Pt, back: boolean) {
+    const { tool } = draw.get(), series = env.series(), l = ts.coordinateToLogical(pt.x)
+    if (tool === 'cursor' || !series || l === null || !inPane(pt)) return
+    const snap = isShapeTool(tool) && FREEHAND.includes(tool) ? 'off' : snapFor(tool)
+    if (snap === 'off' && !back) return
+    const a = anchorAt(pt, snap), bar = series.dataByIndex(Math.round(l))
+    if (a && bar) chart.setCrosshairPosition(a.p, bar.time, series)
+  }
 
   /** Long or short: write entry, stop and target into the plan draft. The stop is 1 ATR(14) away, the target 2R. */
   function placePosition(side: 'long' | 'short', a: Anchor) {
@@ -264,8 +278,10 @@ export function attachInput(env: InputEnv): () => void {
   const onMove = (e: MouseEvent) => {
     if (!g) return
     const pt = media(e)
+    last = e
     shift = e.shiftKey
     if (g.kind === 'drag') { applyDrag(g, pt); return }
+    aim(pt, flipped)
     const s = draw.get()
     if (isShapeTool(g.tool)) {
       const tool = g.tool
@@ -367,9 +383,11 @@ export function attachInput(env: InputEnv): () => void {
   // pointer feedback and the rubber band between the first click and the second
   const onHover = (e: MouseEvent) => {
     if (g) return
+    last = e
     if (env.picking()) { el.dataset.hit = ''; onLeave(); return }
     const pt = media(e), s = draw.get()
     shift = e.shiftKey
+    aim(pt, flipped)
     if (s.draft && inPane(pt)) { const b = lock(anchorAt(pt, snapFor(s.draft.kind)), s.draft.a); if (b) draw.set({ draft: { ...s.draft, b } }); return }
     if (s.shapeDraft && inPane(pt)) { const b = lock(anchorAt(pt, magnetNow()), s.shapeDraft.pts.at(-1)); if (b) draw.set({ shapeDraft: { ...s.shapeDraft, cursor: b } }); return }
     const hit = s.tool === 'cursor' && !s.locked && inPane(pt) ? env.prim.hit(pt.x, pt.y) : null
@@ -378,7 +396,7 @@ export function attachInput(env: InputEnv): () => void {
     const hover = hit?.id ?? (s.tool === 'cursor' && !s.locked && inPane(pt) ? env.prim.rangeAt(pt.x, pt.y) : null)
     if (s.hover !== hover) draw.set({ hover })
   }
-  const onLeave = () => { if (!g && draw.get().hover) draw.set({ hover: null }) }
+  const onLeave = () => { if (!g) last = null; if (!g && draw.get().hover) draw.set({ hover: null }) }
 
   // double-click a drawing (or the position box) to open its settings; a text opens on its Text tab
   const onDouble = (e: MouseEvent) => {
@@ -392,8 +410,17 @@ export function attachInput(env: InputEnv): () => void {
   }
 
   // ⌘ held flips the magnet (TradingView); mouse events carry the key too, in case a keyup was missed (window switch)
-  const onMeta = (e: KeyboardEvent | MouseEvent) => { if (draw.get().cmdMagnet !== e.metaKey) draw.set({ cmdMagnet: e.metaKey }) }
-  const offMeta = () => { if (draw.get().cmdMagnet) draw.set({ cmdMagnet: false }) }
+  const flip = (on: boolean) => {
+    if (draw.get().cmdMagnet === on) return
+    draw.set({ cmdMagnet: on })
+    if (!last) return
+    flipped = true
+    if (g) onMove(last)
+    else onHover(last)
+    flipped = false
+  }
+  const onMeta = (e: KeyboardEvent | MouseEvent) => flip(MAC ? e.metaKey : e.ctrlKey)
+  const offMeta = () => flip(false)
   window.addEventListener('keydown', onMeta)
   window.addEventListener('keyup', onMeta)
   window.addEventListener('blur', offMeta)

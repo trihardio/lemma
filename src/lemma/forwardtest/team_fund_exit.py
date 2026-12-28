@@ -271,7 +271,7 @@ def look(L: dict[str, Any], b: int, now: float) -> None:
         for t in list(L["open"]):
             if halves := sum(h <= b for h in t["left"]):
                 close(L, t, halves, q, now, "time" if t["stop"] is None else "stop")
-    if mark(L, q) <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, mark(L, q), HALT):
         L["killed"] = now
         for t in list(L["open"]):
             close(L, t, len(t["left"]), q, now, "stop rule")

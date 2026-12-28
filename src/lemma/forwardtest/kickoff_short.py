@@ -306,7 +306,7 @@ def mark(L: dict[str, Any], now: float) -> None:
         p["price"] = (q["bids"][0][0] + q["asks"][0][0]) / 2
     value(L)
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         cover(L, list(L["lots"]), now)
         L["killed"] = now
     L["since"], L["last"] = L["since"] or now, now

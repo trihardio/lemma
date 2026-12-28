@@ -286,7 +286,7 @@ def fill(L: dict[str, Any], now: float) -> None:
     px, day = watch(L, now), int(now // DAY)
     before = L["days"][-1]["equity"] if L["days"] else fb.EQUITY0
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
     had = {s: p["qty"] for s, p in L["positions"].items()}
     old, eq = len(L["trades"]), L["equity"]

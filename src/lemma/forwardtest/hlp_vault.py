@@ -61,7 +61,7 @@ def step(L: dict[str, Any], vault: list[float], now: float) -> None:
     if L["vault"]:
         L["equity"] *= 1 + ret(*L["vault"], *vault)
     L["since"], L["last"], L["vault"], L["peak"] = L["since"] or now, now, vault, max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100) and now >= L["since"] + LOCK:
+    if bot.closes(L, L["equity"], HALT) and now >= L["since"] + LOCK:
         L["killed"] = now
     w = 0.0 if L["killed"] else 1.0
     L["positions"] = {"HLP": {"qty": 1.0, "price": round(L["equity"], 2), "weight": 1.0}} if w else {}

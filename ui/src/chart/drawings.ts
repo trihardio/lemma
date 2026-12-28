@@ -52,7 +52,7 @@ export interface ShapeDraft { tool: ShapeTool; pts: Anchor[]; cursor: Anchor | n
 export interface TextAsk { id: string | null; anchor: Anchor; value: string } // the text box open for a new or existing text
 export type EditTab = 'inputs' | 'style' | 'text' | 'coords' | 'vis'
 /** The settings dialog: which drawing (or the position box), the tab, and the drawing as it was, for Cancel. */
-export interface Edit { id: string; tab: EditTab; orig: Drawing | null; origPos: Partial<Style> | null; origPlan?: { entry: string; stop: string; targets: string[] }; at: number } // `at`: when it opened
+export interface Edit { id: string; tab: EditTab; orig: Drawing | null; origTemplate?: SavedTemplate; origPos: Partial<Style> | null; origPlan?: { entry: string; stop: string; targets: string[] }; at: number } // `at`: when it opened
 
 export const POSITION = 'position' // the selection id of the plan's box
 export const RANGE_SEL = 'range:' // a selected candle range is this and its id (prefs.ts ranges)
@@ -134,9 +134,11 @@ const symbol = () => getState().symbol
 
 export const drawingsOf = (s: DrawState, sym: string): Drawing[] => s.drawings[sym] ?? []
 
-export function addDrawing(sym: string, d: NewDrawing): string {
-  const id = newId()
-  draw.set({ drawings: { ...draw.get().drawings, [sym]: [...drawingsOf(draw.get(), sym), { ...d, id } as Drawing] } })
+/** A new drawing starts with the last template picked for its tool; a copy keeps the look it was copied with. */
+export function addDrawing(sym: string, d: NewDrawing, copy = false): string {
+  const id = newId(), made = { ...d, id } as Drawing, last = copy ? undefined : lastTemplate.get()[styleKey(made)]
+  if (last) { made.style = { ...last.style, ...d.style }; if (last.text && !made.text) made.text = last.text }
+  draw.set({ drawings: { ...draw.get().drawings, [sym]: [...drawingsOf(draw.get(), sym), made] } })
   return id
 }
 
@@ -287,7 +289,7 @@ export function cloneDrawing(id: string) {
   const d = findDrawing(id)
   if (!d) return
   const { id: _old, ...rest } = d
-  draw.set({ selected: addDrawing(symbol(), { ...rest, locked: undefined } as NewDrawing) })
+  draw.set({ selected: addDrawing(symbol(), { ...rest, locked: undefined } as NewDrawing, true) })
 }
 /** Bring to front (painted last, picked first) or send to back. */
 export function reorder(id: string, front: boolean) {
@@ -310,7 +312,7 @@ export function openEditor(id: string, tab?: EditTab) {
   const d = findDrawing(id)
   if (!d) return
   const k = styleKey(d)
-  draw.set({ selected: id, edit: { id, tab: tab ?? (k === 'text' ? 'text' : k === 'emoji' ? 'coords' : 'style'), orig: d, origPos: null, at: Date.now() } })
+  draw.set({ selected: id, edit: { id, tab: tab ?? (k === 'text' ? 'text' : k === 'emoji' ? 'coords' : 'style'), orig: d, origTemplate: lastTemplate.get()[k], origPos: null, at: Date.now() } })
 }
 /** Ok keeps what the dialog changed; Cancel puts the drawing back as it was when the dialog opened. */
 export function closeEditor(keep: boolean) {
@@ -319,7 +321,7 @@ export function closeEditor(keep: boolean) {
   draw.set({ edit: null })
   if (keep) return
   replaying = true // Cancel is no step of its own: it takes the dialog's steps back, so ⌘Z goes to the change before it opened
-  if (e.orig) { const orig = e.orig; setList(listOf().map((d) => (d.id === orig.id ? orig : d))) }
+  if (e.orig) { const orig = e.orig; lastTemplate.set({ [styleKey(orig)]: e.origTemplate }); setList(listOf().map((d) => (d.id === orig.id ? orig : d))) }
   if (e.id === POSITION) {
     const side = getState().plans[symbol()]?.side ?? 'long'
     draw.set({ pos: { ...draw.get().pos, [side]: e.origPos ?? {} } })
@@ -334,6 +336,10 @@ export function closeEditor(keep: boolean) {
 
 export interface SavedTemplate { style: Partial<Style>; text?: string }
 const TPL_KEY = 'terminal.drawtemplates.v1'
+function cleanTemplate(t: { style?: unknown; text?: unknown } | null | undefined): SavedTemplate | null {
+  const style = cleanStyle(t?.style)
+  return style && { style, ...(typeof t?.text === 'string' && t.text ? { text: t.text } : {}) }
+}
 function loadTemplates(): Partial<Record<StyleKey, Record<string, SavedTemplate>>> {
   const raw = readJson(TPL_KEY) as Record<string, Record<string, { style?: unknown; text?: unknown }>> | null
   const out: Partial<Record<StyleKey, Record<string, SavedTemplate>>> = {}
@@ -342,8 +348,8 @@ function loadTemplates(): Partial<Record<StyleKey, Record<string, SavedTemplate>
     if (!(k in TV_DEFAULTS) || !list || typeof list !== 'object') continue
     const ok: Record<string, SavedTemplate> = {}
     for (const [name, t] of Object.entries(list)) {
-      const style = cleanStyle(t?.style)
-      if (style && name.trim()) ok[name] = { style, ...(typeof t.text === 'string' && t.text ? { text: t.text } : {}) }
+      const good = cleanTemplate(t)
+      if (good && name.trim()) ok[name] = good
     }
     if (Object.keys(ok).length) out[k as StyleKey] = ok
   }
@@ -357,6 +363,17 @@ export function deleteTemplate(key: StyleKey, name: string) {
   const { [name]: _gone, ...rest } = templates.get()[key] ?? {}
   templates.set({ [key]: rest })
 }
+
+/** The last template picked or saved for each tool, its label too; "Apply defaults" clears it. The next drawing starts with it. */
+type LastTemplate = Partial<Record<StyleKey, SavedTemplate>>
+const LAST_KEY = 'terminal.drawlast.v1'
+function loadLast(): LastTemplate {
+  const raw = readJson(LAST_KEY), out: LastTemplate = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const [k, v] of Object.entries(raw)) { const t = k in TV_DEFAULTS ? cleanTemplate(v) : null; if (t) out[k as StyleKey] = t }
+  return out
+}
+export const lastTemplate = createStore(loadLast(), { key: LAST_KEY, pick: (s) => s, read: loadLast })
 
 /** Lines, horizontals and the measurement. The plan is left alone unless `withPlan`. Returns how many drawings went. */
 export function clearDrawings(withPlan: boolean): number {

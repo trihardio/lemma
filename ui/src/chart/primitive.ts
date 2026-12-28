@@ -11,7 +11,7 @@ import { fmtNum, fmtSigned, marketOf, typedNumber } from '../lib/format'
 import { idxTick } from './paperlayer'
 import type { PlanDraft } from '../lib/store'
 import { spanOf } from './deltaflow'
-import { draw, drawingsOf, isShown, POSITION, positionUnits, posStyle, RANGE_SEL, styleOf, type Anchor, type Drawing } from './drawings'
+import { draw, drawingsOf, isShown, lastTemplate, POSITION, positionUnits, posStyle, RANGE_SEL, styleOf, type Anchor, type Drawing } from './drawings'
 import { DASH_PX, extendSeg, fibPrice, inkOn, segDist, withAlpha, type HAlign, type Level, type Style, type VAlign } from './drawstyle'
 import { barStep, fmtSpan, logicalOfTime, placeBox, xOfLogical } from './geometry'
 import { handlePoints, positionOf, shapeHit, toShape, type ShapeDrawing } from './shapes'
@@ -230,7 +230,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     }
     if (s.draft?.kind === 'trend' && s.draft.b) {
       const a = px(s.draft.a), b = px(s.draft.b)
-      const st = styleOf({ id: 'draft', kind: 'trend', a: s.draft.a, b: s.draft.b })
+      const st = styleOf({ id: 'draft', kind: 'trend', a: s.draft.a, b: s.draft.b, style: lastTemplate.get().trend?.style })
       if (a && b) out.items.push({ k: 'trend', id: 'draft', a, b, l: a, r: b, st, text: '', selected: false, handles: true, stats: null })
     }
     if (s.draft?.kind === 'range') { // the candles from the first click to the pointer, each bar whole
@@ -250,7 +250,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
     if (sd) { // the shape being drawn: the clicks so far and the pointer
       const anchors = [...sd.pts, ...(sd.cursor ? [sd.cursor] : [])]
       const pts = anchors.map(px)
-      const st = styleOf({ id: 'draft', kind: 'shape', shape: sd.tool, pts: anchors.length ? anchors : [{ t: 0, p: 0 }] })
+      const st = styleOf({ id: 'draft', kind: 'shape', shape: sd.tool, pts: anchors.length ? anchors : [{ t: 0, p: 0 }], style: lastTemplate.get()[sd.tool]?.style })
       if (anchors.length && pts.every((q): q is Px => q !== null)) out.items.push({ k: 'shape', id: 'draft', shape: sd.tool, like: toShape({ shape: sd.tool, pts: anchors }, true, st), pts, st, text: '', selected: true, fib: sd.tool === 'fib' ? fibOf(anchors, st) : [] })
     }
     const m = s.draft?.kind === 'measure' && s.draft.b ? { a: s.draft.a, b: s.draft.b } : s.measure

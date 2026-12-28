@@ -90,12 +90,15 @@ def live(market: str) -> list[dict[str, Any]]:
 def start(wait: Callable[[float], None] = time.sleep) -> None:
     """One thread for all of them: a Jakarta or New York book downloads for a minute or two after its close, and the 15-second
     bots must not wait for that. In order of round: Miner All reuses the hours that the ML Book of round 19 has just read."""
+    from lemma.forwardtest import signals  # late: it reads this module
+
     mods = rounds()
 
     def loop() -> None:
         while True:
             for m in mods:
                 m.tick()
+            signals.tick()
             wait(EVERY)
 
     threading.Thread(target=loop, name="paper-books", daemon=True).start()

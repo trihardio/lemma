@@ -255,7 +255,7 @@ def play(L: dict[str, Any], day: date) -> None:
     L["trades"] += rows
     L["equity"] = eq * (1 + sum(r["ret_pct"] for r in rows) / 100)
     L["peak"], L["last"], L["checked"] = max(L["peak"], L["equity"]), str(day), str(day)
-    if L["equity"] <= L["peak"] * (1 - BOOK.halt_pct / 100):
+    if bot.closes(L, L["equity"], BOOK.halt_pct):
         L["killed"] = str(day)
     pnl: dict[str, float] = defaultdict(float)
     for r in rows:

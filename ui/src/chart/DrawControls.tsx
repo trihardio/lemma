@@ -5,7 +5,7 @@ import { Check, ChevronDown, Plus, X } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DASHES, PALETTE, hexOf, mapTv, parseColor, withAlpha, type Dash, type Style, type StyleKey } from './drawstyle'
 import { usePresence } from '../components/ui'
-import { deleteTemplate, saveTemplate, templates, type SavedTemplate } from './drawings'
+import { deleteTemplate, lastTemplate, saveTemplate, templates, type SavedTemplate } from './drawings'
 import { createStore, readJson } from './mini'
 import { TV_DEFAULTS, TV_TEMPLATES } from './tvpresets'
 
@@ -157,11 +157,13 @@ export function TemplateMenu({ k, current, text, apply, label = 'Template', icon
   const saved = templates.use((s) => s[k])
   const tv = TV_TEMPLATES[k] ?? {}
   const [name, setName] = useState('')
+  const pick = (style: Partial<Style> | undefined, words?: string) => { lastTemplate.set({ [k]: style && { style, text: words } }); apply(style, words) }
   const save = () => {
     const n = name.trim()
     if (!n) return
     const t: SavedTemplate = { style: current, ...(text ? { text } : {}) }
     saveTemplate(k, n, t)
+    lastTemplate.set({ [k]: t })
     setName('')
   }
   return (
@@ -175,15 +177,15 @@ export function TemplateMenu({ k, current, text, apply, label = 'Template', icon
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); save() } }} />
             <button type="button" className="btn btn-quiet btn-sm" disabled={!name.trim()} onClick={save}>Save</button>
           </div>
-          <button type="button" onClick={() => { apply(undefined); close() }}>Apply defaults</button>
+          <button type="button" onClick={() => { pick(undefined); close() }}>Apply defaults</button>
           {Object.keys(tv).length > 0 && <><hr /><p className="mi-note mute">From TradingView</p></>}
           {Object.entries(tv).map(([n, props]) => (
-            <button key={'tv' + n} type="button" onClick={() => { const m = mapTv(k, props, TV_DEFAULTS[k]); apply(m.style, m.text); close() }}>{n}</button>
+            <button key={'tv' + n} type="button" onClick={() => { const m = mapTv(k, props, TV_DEFAULTS[k]); pick(m.style, m.text); close() }}>{n}</button>
           ))}
           {saved && Object.keys(saved).length > 0 && <><hr /><p className="mi-note mute">Saved here</p></>}
           {Object.entries(saved ?? {}).map(([n, t]) => (
             <div key={'s' + n} className="dw-saved">
-              <button type="button" onClick={() => { apply({ ...TV_DEFAULTS[k], ...t.style }, t.text); close() }}>{n}</button>
+              <button type="button" onClick={() => { pick({ ...TV_DEFAULTS[k], ...t.style }, t.text); close() }}>{n}</button>
               <button type="button" className="dw-x" aria-label={`Delete template ${n}`} title="Delete template" onClick={() => deleteTemplate(k, n)}><X size={14} aria-hidden="true" /></button>
             </div>
           ))}

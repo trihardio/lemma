@@ -400,7 +400,7 @@ def apply(L: dict[str, Any], spot: dict[str, Any], perp: dict[str, Any], F: dict
     if L["last"]:
         settle(L, spot, perp, F, now)
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"], fee = now, sum(finish(L, h, now, "stop rule") for h in list(L["pairs"]))
         L["equity"], L["cost"] = L["equity"] - fee, L["cost"] + fee
     else:

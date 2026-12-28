@@ -47,7 +47,7 @@ EXPO = 0.5                       # of equity, a coin
 MARK, OPEN, LATEST = 8 * 3600 + 300, 12 * 3600, 20 * 3600  # seconds into the UTC day: daily mark, first and last entry
 WIDE = 0.0020                    # half-spread of the index that is absurd: 4 x the 5 bp of a normal near-the-money quote
 STALE = 600                      # seconds a quote sheet may be old
-HALT = 25.0                      # percent under the peak: 1.25 x the reviewer's worst fall of 20.3%; it then stops for good
+HALT = 25.0                      # percent under the peak: 1.25 x the reviewer's worst fall of 20.3%; past it: no real money (bot.closes)
 TESTED = {"sharpe": 0.94, "year_pct": 17.0, "max_drawdown_pct": 20.3, "window": "2021-01 to 2026-12"}
 # positions stays empty (flow_book.status reads it); `book` holds the open structures, `weeks` one line a Friday
 BLANK: dict[str, Any] = fb.BLANK | {"book": [], "trades": [], "weeks": [], "cost": 0.0}
@@ -271,7 +271,7 @@ def run(L: dict[str, Any], now: float, daily: bool, entry: bool) -> None:
     for p in L["book"]:
         mark(L, p, sheets[p["coin"]][0], by_name[p["coin"]])
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = L["killed"] or now
     if L["killed"]:
         for p in list(L["book"]):

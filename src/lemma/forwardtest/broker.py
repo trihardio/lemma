@@ -283,6 +283,8 @@ def _open(state: dict[str, Any], o: dict[str, Any], t: float, price: float, c: C
         lev = max(1.0, lev - 1)  # the price moved between the order and the fill, and its levels with it
     pos.update(leverage=lev, margin=o["qty"] * price / lev,
                liquidation=levmod.liquidation(o["side"], price, o["qty"], lev, tr.get("mmr"), tr.get("cum", 0.0)))
+    if o.get("tps"):
+        pos["tps"] = [dict(x) for x in o["tps"]]
     state["positions"].append(pos)
     return pos
 
@@ -311,13 +313,55 @@ def _take_part(p: dict[str, Any], t: float, price: float, qty: float, c: Costs) 
         p["lots"] = round(p["qty"] / c.lot_size)
 
 
+MAX_TPS = 5
+
+
+def _check_tps(tps: list[dict[str, float]], market: str, side: str, ref: float, target: float | None, qty: float,
+               left: float, lot: float) -> list[dict[str, float]]:
+    """Rassam's own partial take-profits, [{price, pct}], nearest first. `pct` is a share of `qty`, the whole trade; `left`
+    is what is still open of it. Something must stay for the target or the stop, as with a strategy's partials."""
+    d, out = 1 if side == "long" else -1, []
+    if len(tps) > MAX_TPS:
+        raise ValueError(f"At most {MAX_TPS} partial take-profits.")
+    for x in sorted(tps, key=lambda x: d * x["price"]):
+        price, pct = float(x["price"]), float(x["pct"])
+        if not (math.isfinite(price) and price > 0 and 0 < pct < 100):
+            raise ValueError("A partial take-profit needs a price above zero and a share between 0 and 100%.")
+        _check_tick(market, "Partial take-profit", price)
+        if d * (price - ref) <= 0:
+            raise ValueError(f"A partial take-profit must be {'above' if d == 1 else 'below'} the price {ref:g}; {price:g} is not.")
+        if target is not None and d * (target - price) <= 0:
+            raise ValueError(f"The partial take-profit at {price:g} is not before the target {target:g}, which closes the whole trade.")
+        if out and out[-1]["price"] == price:
+            raise ValueError(f"Two partial take-profits at {price:g}: make them one.")
+        if lot >= 1 and math.floor(qty * pct / 100 / lot + 1e-9) < 1:
+            raise ValueError(f"{pct:g}% of {qty / lot:g} lots is less than one lot.")
+        out.append({"price": price, "pct": pct})
+    if out and sum(x["pct"] for x in out) / 100 * qty >= left * (1 - 1e-9):
+        raise ValueError(f"The parts add up to {sum(x['pct'] for x in out):g}% and {100 * left / qty:g}% of the trade is open. "
+                         "Leave some for the target or the stop.")
+    return out
+
+
+def _take_tps(p: dict[str, Any], t: float, op: float, hi: float, lo: float, c: Costs) -> None:
+    """The partial take-profits he set himself, nearest first, each once."""
+    long = p["side"] == "long"
+    while p["tps"] and ((hi >= p["tps"][0]["price"]) if long else (lo <= p["tps"][0]["price"])):
+        x = p["tps"].pop(0)
+        qty = p.get("qty0", p["qty"]) * x["pct"] / 100
+        if c.lot_size >= 1:
+            qty = math.floor(qty / c.lot_size + 1e-9) * c.lot_size
+        if 0 < qty < p["qty"]:  # a strategy's own partials may have sold it already
+            _take_part(p, t, max(x["price"], op) if long else min(x["price"], op), qty, c)
+
+
 def _close(state: dict[str, Any], p: dict[str, Any], t: float, price: float, reason: str, c: Costs) -> dict[str, Any]:
     if "high" in p:
         p["high"], p["low"] = max(p["high"], price), min(p["low"], price)
     pnl, exit_fee, funding = _sold(p, t, price, p["qty"], c)
     b = p.get("booked") or {"pnl": 0.0, "fee": 0.0, "funding": 0.0}
     pnl, exit_fee, funding = pnl + b["pnl"] - p["entry_fee"], exit_fee + b["fee"], funding + b["funding"]
-    trade = {**{k: v for k, v in p.items() if k not in ("cursor", "fill_bar", "closing", "qty0", "lots0", "margin0", "booked")},
+    trade = {**{k: v for k, v in p.items() if k not in ("cursor", "fill_bar", "closing", "qty0", "lots0", "margin0", "booked", "tps")},
              "qty": p.get("qty0", p["qty"]), "lots": p.get("lots0", p["lots"]),
              **({"margin": p["margin0"]} if "margin0" in p else {}),
              "exit": price, "exit_fee": exit_fee, "funding": funding, "closed": t, "reason": reason, "pnl": pnl,
@@ -464,6 +508,8 @@ def _walk_position(state: dict[str, Any], p: dict[str, Any], rows: list[tuple[fl
             _partials(p, t, op, hi, lo, c)
         if g and t != p["fill_bar"]:
             _partials(p, t, op, hi, lo, c, g)
+        if p.get("tps") and t != p["fill_bar"]:
+            _take_tps(p, t, op, hi, lo, c)
         if t != p["fill_bar"] and p["target"] is not None and ((hi >= p["target"]) if long else (lo <= p["target"])):
             _close(state, p, t, max(p["target"], op) if long else min(p["target"], op), "target", c)
             return
@@ -651,7 +697,8 @@ def _queue(state: dict[str, Any], market: str, symbol: str, side: str, type_: st
            price: float | None, now: float, leverage: float | None, setup: dict[str, Any] | None,
            expires: float | None = None, risk_pct: float | None = None,
            anchor: dict[str, Any] | None = None, managed: dict[str, Any] | None = None,
-           sessions: dict[str, Any] | None = None, at: float | None = None) -> dict[str, Any]:
+           sessions: dict[str, Any] | None = None, at: float | None = None,
+           tps: list[dict[str, float]] | None = None) -> dict[str, Any]:
     """Size and check one order against the synced ledger and queue it. The caller holds the lock and saves.
     `expires` (Screener limit orders): when it ends unfilled. Any other order waits until it fills or is cancelled.
     `risk_pct` (the forward-testing bot): a smaller risk than config/risk.yaml's limit, never a larger one.
@@ -659,7 +706,8 @@ def _queue(state: dict[str, Any], market: str, symbol: str, side: str, type_: st
     from the price now, for the size and every check, and again from the fill, so the risk is the one it was sized for.
     `managed`: its strategy's own exits (exits.freeze). `target` None: only its strategy's exits or the stop close it.
     `sessions` (a strategy's buy stop): how long it waits, see `_ends`.
-    `at` (hand.py, D-205): a market order's price, filled by the caller at once: no price read, setup search or late check."""
+    `at` (hand.py, D-205): a market order's price, filled by the caller at once: no price read, setup search or late check.
+    `tps`: partial take-profits, see `_check_tps`."""
     ref = float(price) if type_ != "market" else last_price(symbol, now) if at is None else at
     if anchor:
         moved = (1 if side == "long" else -1) * (ref - anchor["entry"]) / anchor["dist"]
@@ -685,6 +733,7 @@ def _queue(state: dict[str, Any], market: str, symbol: str, side: str, type_: st
                      equity, book(state, now), [], limits, lev, portfolio=False, risk_pct=risk_pct)
     if not chk["ok"]:
         return {"ok": False, "order": None, "checks": chk["checks"]}
+    parts = _check_tps(tps or [], market, side, ref, target, chk["qty"], chk["qty"], costs(symbol, market).lot_size)
     order = {"id": uuid.uuid4().hex[:10], "symbol": symbol, "market": market, "side": side, "type": type_,
              "price": float(price) if type_ != "market" else None, "ref": ref, "stop": float(stop),
              "target": None if target is None else float(target), "qty": chk["qty"], "lots": chk["lots"],
@@ -697,12 +746,15 @@ def _queue(state: dict[str, Any], market: str, symbol: str, side: str, type_: st
         order["expires"] = expires
     if sessions:
         order["sessions"] = sessions
+    if parts:
+        order["tps"] = parts
     state["orders"].append(order)
     return {"ok": True, "order": order, "checks": chk["checks"]}
 
 
 def place(symbol: str, side: str, type_: str, stop: float, target: float, price: float | None = None,
-          now: float | None = None, path: Path = STORE, leverage: float | None = None) -> dict[str, Any]:
+          now: float | None = None, path: Path = STORE, leverage: float | None = None,
+          tps: list[dict[str, float]] | None = None) -> dict[str, Any]:
     """Size and check an order, then queue it. Returns {ok, order?, checks}. Raises ValueError on bad input.
     `leverage` (crypto, forex, commodities; D-108): None picks the highest whose liquidation sits past the stop."""
     now = time.time() if now is None else now
@@ -710,7 +762,7 @@ def place(symbol: str, side: str, type_: str, stop: float, target: float, price:
     with _locked(path):
         state = load(path)
         sync(state, now, path)
-        out = _queue(state, market, symbol, side, type_, stop, target, price, now, leverage, None)
+        out = _queue(state, market, symbol, side, type_, stop, target, price, now, leverage, None, tps=tps)
         if out["ok"]:
             sync(state, now, path)  # an order whose bar already printed (rare) fills now
         save(state, path)
@@ -834,8 +886,9 @@ def reverse(position_id: str, now: float | None = None, path: Path = STORE) -> d
 
 
 def amend(position_id: str, stop: float | None = None, target: float | None = None, now: float | None = None,
-          path: Path = STORE) -> None:
-    """Move the stop or target. Each must stay on its own side of the last price, or it would fill at once."""
+          path: Path = STORE, tps: list[dict[str, float]] | None = None) -> None:
+    """Move the stop or target, or set the partial take-profits still to come (`tps`, the whole list; [] takes them off).
+    Each must stay on its own side of the last price, or it would fill at once."""
     now = time.time() if now is None else now
     with _locked(path):
         state = load(path)
@@ -856,6 +909,10 @@ def amend(position_id: str, stop: float | None = None, target: float | None = No
             if (target - last) * d <= 0:
                 raise ValueError(f"The target must be {'above' if d == 1 else 'below'} the last price {last:g}: close instead.")
             p["target"] = float(target)
+        if tps is not None or (target is not None and p.get("tps")):  # a moved target must stay past the parts
+            ref = last if tps is not None else -d * math.inf  # old parts the price has just passed are about to fill
+            p["tps"] = _check_tps(p["tps"] if tps is None else tps, p["market"], p["side"], ref, p["target"],
+                                  p.get("qty0", p["qty"]), p["qty"], costs(p["symbol"], p["market"]).lot_size)
         save(state, path)
 
 

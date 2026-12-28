@@ -177,9 +177,34 @@
 .pa-edit { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--s2); align-items: end; padding-top: 4px; }
 .pa-field { display: grid; gap: 2px; font-size: var(--text-sm); color: var(--mute); }
 .pa-field .input { height: 26px; text-align: right; color: var(--text-1); min-width: 0; }
+.pa-tps { display: grid; gap: 4px; justify-items: stretch; font-size: var(--text-sm); color: var(--mute); }
+.pa-edit .pa-tps { grid-column: 1 / -1; }
+.pa-tp { display: grid; grid-template-columns: 1fr 96px 64px 24px; align-items: center; gap: 6px; }
+.pa-tp .input { width: 100%; min-width: 0; height: 26px; text-align: right; color: var(--text-1); }
+.pa-pct { position: relative; }
+.pa-pct .input { padding-right: 20px; }
+.pa-pct i { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); font-style: normal; pointer-events: none; }
+.pa-x, .pa-add { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: var(--radius); background: none; color: var(--mute); cursor: pointer; }
+.pa-x { justify-content: center; width: 24px; height: 24px; padding: 0; }
+.pa-add { justify-self: start; min-height: 24px; padding: 0 6px 0 0; font: inherit; }
+.pa-x:hover:not(:disabled), .pa-add:hover { color: var(--text-1); }
 
 /* evidence */
 .ev-pick { min-width: 0; flex: 0 1 180px; }
+.sys { padding-bottom: var(--s2); margin-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.sys-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s4) 4px; }
+.sys-head h3 { display: flex; align-items: center; gap: 4px; font-size: var(--text-sm); font-weight: 600; color: var(--text-1); }
+.sys-list { list-style: none; margin: 0; padding: 0; }
+.sys-sum { padding: 0 var(--s4) 4px; font-size: var(--text-sm); color: var(--text-2); }
+.sys-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px var(--s2); width: 100%; padding: 6px var(--s4);
+  text-align: left; font-size: var(--text-sm); color: var(--text-1); transition: background var(--fast) var(--ease);
+}
+.sys-row:hover { background: var(--hover); }
+.sys-row[aria-pressed='true'] { background: var(--active); }
+.sys-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sys-sub { grid-column: 2 / -1; font-size: var(--text-xs); line-height: 1.4; }
+.sys-more { margin: 4px var(--s4) 0; }
 .ev-pad { padding: 6px var(--s4) 10px; }
 .ev-note { padding: 8px var(--s4) 0; color: var(--text-1); font-size: var(--text-sm); }
 .ev-book { display: grid; justify-items: start; gap: var(--s2); font-size: var(--text-sm); line-height: 1.5; }

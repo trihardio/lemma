@@ -92,7 +92,7 @@ def rebalance(L: dict[str, Any], w: pd.Series, px: dict[str, float], stamps: dic
     got = fb.settle(L, px, stamps, now) if L["positions"] else {"price": 0.0, "funding": 0.0}
     eq = L["equity"]
     L["peak"] = max(L["peak"], eq)
-    if eq <= L["peak"] * (1 - halt / 100):
+    if bot.closes(L, eq, halt):
         L["killed"], w = now, w.iloc[:0]
     cost, pos = 0.0, {}
     for s in sorted(set(L["positions"]) | set(w.index)):

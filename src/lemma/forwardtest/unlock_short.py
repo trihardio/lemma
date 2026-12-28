@@ -50,7 +50,7 @@ RISK, CAP, VOL_FLOOR, SMOOTH, MIN_QV = 0.008, 0.20, 0.04, 3, 2e6
 BARS = 50            # daily bars of a flagged coin: 14 for its averages, 3 for the smoothing, 30 to see whether it is new
 STALE = 3            # days without a new file list: the feed has stopped
 SAME_COIN = (0.4, 2.5)  # Binance price over CoinGecko's: outside, the ticker belongs to another coin (the lab's check)
-HALT = 20.0          # percent under the peak, 1.25 x the reviewer's worst fall of 14.9%, rounded up; it then stops for good
+HALT = 20.0          # percent under the peak, 1.25 x the reviewer's worst fall of 14.9%, rounded up; past it: no real money (bot.closes)
 TESTED = {"sharpe": 0.66, "year_pct": 8.2, "max_drawdown_pct": 14.9,
           "window": "2022-01 to 2026-11, version chosen each January; +5.0% a year without 2026"}
 _target: tuple[int, pd.Series] | None = None   # today's weights, so that a busy lock does not read everything again

@@ -186,7 +186,7 @@ def play(L: dict[str, Any], day: date, get: Get, daily: sb.Bars, night: bool, wh
     if not math.isfinite(L["equity"]):
         raise RuntimeError(f"a price or dividend of {day} is empty")
     L["peak"], L["last"], L["checked"], L["orders"] = max(L["peak"], L["equity"]), str(day), str(day), []
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = str(day)
     elif buy:
         L["positions"][HELD] = {"side": "long", "qty": buy, "entry": close, "price": close, "day": str(day),

@@ -42,7 +42,7 @@ PICKS = json.loads((bot.ROOT / "config/round19/listing_short.json").read_text(en
 RISK, CAP, GROSS, MAX_DAYS = 0.01, 0.10, 1.0, 60
 MIN_QV, OLD, BASKET = 3e5, 180, 60
 FEE, SLIP, SLIP_MEME = {"binance": 5e-4, "bybit": 5.5e-4}, 1e-3, 1e-2
-HALT = 44.0          # percent under the peak: 1.25 x the reviewer's worst fall of 35.4%; it then stops for good
+HALT = 44.0          # percent under the peak: 1.25 x the reviewer's worst fall of 35.4%; past it: no real money (bot.closes)
 LATE = 6.0           # hours after 00:00 UTC an entry may still be made
 LOOK = 300           # seconds between looks at the open shorts
 LAG = 120            # seconds a candle and a funding stamp get to be posted
@@ -347,7 +347,7 @@ def day(L: dict[str, Any], px: dict[str, dict[str, float]], late: list[str], now
         L["funding"] += fb.settle(L, px["binance"], stamps, now)["funding"]
     L["peak"] = max(L["peak"], L["equity"])
     late_h, entries = round(now % 86_400 / 3600, 2), 0
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         for p in list(L["shorts"]):
             close_now(L, p, px, now, "stop rule")

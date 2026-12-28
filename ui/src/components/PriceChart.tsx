@@ -26,7 +26,7 @@ import { cutAt } from '../chart/replay'
 import { tfSeconds } from '../chart/ranges'
 import { DeltaFlowPrimitive, dfpSpan } from '../chart/deltaflow'
 import { histColor, macdWith, maOf, rsi as rsiOf, smaSeries, TV_DEFAULTS } from '../chart/oscillators'
-import { IND_DEFAULTS, INDICATORS, NO_RANGES, prefs, rangeKey, STRUCTURE_LAYERS, type ChartType, type IndCfg, type PaneId } from '../chart/prefs'
+import { IND_DEFAULTS, INDICATORS, NO_RANGES, prefs, rangeKey, STRUCTURE_LAYERS, togglePanel, type ChartType, type IndCfg, type PaneId } from '../chart/prefs'
 import { fromShape, positionOf } from '../chart/shapes'
 import { TV_DEFAULTS as DRAW_DEFAULTS } from '../chart/tvpresets'
 import { SmcPrimitive } from '../chart/smc'
@@ -39,7 +39,9 @@ import { PaperLayer } from '../chart/paperlayer'
 import { chartHandle, candleKey, getUi, joinBars, loadCandles, loadOlder, setUi, slideBars, toast, useUi, venueOf } from '../chart/state'
 import { fmtDate, fmtNum, fmtSigned, marketOf, priceDecimals, tickerOf } from '../lib/format'
 import { useLiveBar } from '../lib/livefeed'
+import { sidesText, signalMarks } from '../lib/signals'
 import { getState, planFor, useStore } from '../lib/store'
+import { BOOK_KEY } from '../tester/groups'
 import { Notice, usePresence } from './ui'
 
 /** Exponential moving average seeded with the simple average of the first `n` closes. Causal. */
@@ -783,6 +785,13 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
   const placeOn = tf === chartTf ? candles : placeq.data?.candles
   useEffect(() => { if (place && placeOn?.length) pinBox(symbol, placeOn, plan.entry) }, [place, placeOn, plan, symbol])
 
+  // ── the signals of the strategies written in code (forwardtest/signals.py) ──
+  const signals = useQuery(`symbol-signals:${symbol}`, () => api.symbolSignals(symbol), 120_000).data
+  const signalsOn = prefs.use((p) => p.signals)
+  const pickedStrategy = useStore((s) => s.strategy)
+  const onlyRule = pickedStrategy?.startsWith(BOOK_KEY) && signals?.accounts[pickedStrategy.slice(BOOK_KEY.length)] ? pickedStrategy.slice(BOOK_KEY.length) : null
+  const held = (side: string) => signals?.now.filter((s) => s.side === side).length ?? 0
+
   // ── the shown backtest's trades as markers ──
   const evidence = useUi((u) => u.evidence)
   const showTrades = useUi((u) => u.showTrades)
@@ -790,9 +799,16 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
   useEffect(() => {
     const m = layers.current?.markers
     if (!m) return
-    if (!showTrades || !tradesHere || !candles?.length) { m.setMarkers([]); return }
+    if (!candles?.length) { m.setMarkers([]); return }
     const up = cssVar('--up'), dn = cssVar('--down'), text1 = cssVar('--text-1')
     const first = candles[0].t
+    if (!showTrades || !tradesHere) { // the strategies written in code: an arrow where one took a side, or only the picked one's with its way out
+      const list = signalsOn ? signals?.changes ?? [] : []
+      m.setMarkers(signalMarks(list, onlyRule, (t) => (t < first || (replayAt !== null && t > replayAt) ? null : candles[barAt(candles, t)].t)).map((x) => ({
+        time: shift(x.t) as UTCTimestamp, position: x.side === 'short' ? 'aboveBar' : 'belowBar', shape: x.side === 'long' ? 'arrowUp' : x.side === 'short' ? 'arrowDown' : 'circle',
+        color: x.side === 'long' ? up : x.side === 'short' ? dn : text1, text: x.side === 'out' ? 'Out' : onlyRule ? (x.side === 'long' ? 'Long' : 'Short') : `${x.n} ${x.side}` })))
+      return
+    }
     const at = (time: number) => shift(candles[barAt(candles, time)].t) as UTCTimestamp
     const marks: SeriesMarker<Time>[] = tradesHere
       .filter((tr) => tr.exit_time >= first)
@@ -806,7 +822,7 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
       })
       .sort((a, b) => (a.time as number) - (b.time as number))
     m.setMarkers(marks)
-  }, [showTrades, tradesHere, candles, shift, gen])
+  }, [showTrades, tradesHere, candles, shift, gen, signals, signalsOn, onlyRule, replayAt])
 
   // ── legend: the crosshair's bar, or the last one ──
   const n = candles?.length ?? 0
@@ -846,6 +862,11 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
               { color: TV_DEFAULTS.macd.hist.upRising, values: m.hist }, { color: String(M.macdLine), values: m.macd },
               { color: String(M.signalLine), values: m.signal }] }] })() : []),
           ]}>
+          {!!signals?.now.length && (
+            <button type="button" className="pc-toggle" onClick={() => togglePanel('evidence')} title="Strategies written in code that hold this symbol or trade it next, on paper">
+              Strategies: {sidesText({ long: held('long'), short: held('short'), hedged: held('hedged') }).toLowerCase()}
+            </button>
+          )}
           {tradesHere && (
             <button type="button" className="pc-toggle" aria-pressed={showTrades} onClick={() => setUi({ showTrades: !showTrades })}
               title={`Marks the entries and exits of the saved backtest shown in the evidence panel (${inView} trades overlap the loaded bars)`}>

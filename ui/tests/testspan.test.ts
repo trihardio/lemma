@@ -32,5 +32,5 @@ test('an account says where it stands against its rules, and a passed check is n
   const kept = [check('2027-03-31', 'kept', 20.1), check('2027-06-30', null)]
   assert.match(planLine({ ...p, state: 'on_plan', result_pct: 20.1, checks: kept }), /passed its check of 31 Mar 2027, which is not proof\.$/)
   assert.match(planLine({ ...p, state: 'ended', why: 'check', checks: [check('2027-03-31', 'ended', -12.4), kept[1]] }), /^Ended by its check of 31 Mar 2027: .12\.4%, its line was .9\.1%\.$/)
-  assert.equal(planLine({ ...p, state: 'ended', why: 'fall' }), 'Ended: it fell too far. Its limit is 20% from its top.')
+  assert.equal(planLine({ ...p, state: 'ended', why: 'fall' }), 'Ended, no real money: it fell too far. Its limit is 20% from its top.')
 })

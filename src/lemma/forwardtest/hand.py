@@ -40,10 +40,11 @@ def _price(symbol: str, at: float | None, now: float) -> float:
 
 def _fill(state: dict[str, Any], market: str, symbol: str, side: str, stop: float, target: float | None, price: float,
           now: float, leverage: float | None = None, setup: dict[str, Any] | None = None,
-          anchor: dict[str, Any] | None = None, managed: dict[str, Any] | None = None) -> dict[str, Any]:
+          anchor: dict[str, Any] | None = None, managed: dict[str, Any] | None = None,
+          tps: list[dict[str, float]] | None = None) -> dict[str, Any]:
     """Size, check and open a market order at `price`. Returns {ok, position, checks}."""
     out = broker._queue(state, market, symbol, side, "market", stop, target, None, now, leverage, setup,
-                        anchor=anchor, managed=managed, at=price)
+                        anchor=anchor, managed=managed, at=price, tps=tps)
     if not out["ok"]:
         return {"ok": False, "position": None, "checks": out["checks"]}
     state["orders"].remove(out["order"])
@@ -53,15 +54,16 @@ def _fill(state: dict[str, Any], market: str, symbol: str, side: str, stop: floa
 
 
 def open_now(symbol: str, side: str, stop: float, target: float, path: Path, at: float | None = None,
-             leverage: float | None = None, now: float | None = None) -> dict[str, Any]:
+             leverage: float | None = None, now: float | None = None, tps: list[dict[str, float]] | None = None) -> dict[str, Any]:
     now = time.time() if now is None else now
     if riskmod.market_of(symbol) == "idx":  # a stop from the chart can sit between two ticks: move it, never refuse it
         stop, target = (_tick(v, idx_tick(v), down=side == "long") for v in (stop, target))
+        tps = [x | {"price": _tick(x["price"], idx_tick(x["price"]), down=side == "long")} for x in tps or []]
     market = broker._check_input(symbol, "market", stop, target, None, leverage)
     price = _price(symbol, at, now)
     with broker._locked(path):
         state = broker.load(path)
-        out = _fill(state, market, symbol, side, stop, target, price, now, leverage)
+        out = _fill(state, market, symbol, side, stop, target, price, now, leverage, tps=tps)
         broker.save(state, path)
         return out
 

@@ -49,6 +49,7 @@ export interface Prefs {
   hidden: string[] // indicators kept but not drawn (the eye on their legend line): 'volume', indicator ids, 'rsi', 'macd', 'dfp', 'vp', 'smc', 'structure'
   panel: PanelId | null
   collapsed: string[] // watchlist group labels
+  signals: boolean // the arrows of the strategies written in code
   indAllOff: boolean // the toolbar eye's "Hide indicators": every indicator off at once; each one's own eye is kept for after
   hideMode: HideMode // what the toolbar eye hides when pressed (TradingView's menu next to it)
 }
@@ -68,7 +69,7 @@ export type HideMode = 'drawings' | 'indicators' | 'all'
 export const HIDE_MODES: HideMode[] = ['drawings', 'indicators', 'all']
 
 const KEY = 'terminal.chart.v1'
-const defaults: Prefs = { type: 'candles', volume: true, indicators: ['ema50', 'ema200'], dfp: DFP_DEFAULTS, vp: VP_DEFAULTS, smc: SMC_DEFAULTS, structure: false, structureOff: [], panes: [], ranges: {}, indCfg: {}, indOff: {}, hidden: [], panel: 'watchlist', collapsed: [], indAllOff: false, hideMode: 'drawings' }
+const defaults: Prefs = { type: 'candles', volume: true, indicators: ['ema50', 'ema200'], dfp: DFP_DEFAULTS, vp: VP_DEFAULTS, smc: SMC_DEFAULTS, structure: false, structureOff: [], panes: [], ranges: {}, indCfg: {}, indOff: {}, hidden: [], panel: 'watchlist', collapsed: [], signals: true, indAllOff: false, hideMode: 'drawings' }
 
 /** Saved or typed settings made safe: unknown values fall back to the default, numbers are rounded into their limits. */
 export function cleanDfp(v: unknown): DfpOpts {
@@ -200,6 +201,7 @@ function load(): Prefs {
     indOff: Object.fromEntries(Object.entries((raw.indOff && typeof raw.indOff === 'object' ? raw.indOff : {}) as Record<string, unknown>).flatMap(([k, v]) => (strings(v) ? [[k, strings(v)!]] : []))),
     panel: raw.panel === null ? null : PANELS.includes(raw.panel as PanelId) ? (raw.panel as PanelId) : defaults.panel,
     collapsed: strings(raw.collapsed) ?? [],
+    signals: raw.signals !== false,
     indAllOff: raw.indAllOff === true,
     hideMode: HIDE_MODES.includes(raw.hideMode as HideMode) ? (raw.hideMode as HideMode) : defaults.hideMode,
   }

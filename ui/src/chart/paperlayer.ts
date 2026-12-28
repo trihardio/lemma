@@ -11,13 +11,23 @@ import { barAt, logicalOfTime, roundTo, xOfLogical } from './geometry.ts'
 import { paintPosition, paintStats, type PosBox, type PosStats } from './posbox.ts'
 
 export const PAPER_RED = '#f23645', PAPER_GREEN = '#089981', PAPER_BLUE = '#2962ff'
-export type Level = 'entry' | 'stop' | 'target'
-export type Levels = { entry: number; stop: number; target: number | null } // target null: its strategy has none
+export type Level = 'entry' | 'stop' | 'target' | `tp${number}` // tp0, tp1…: the partial take-profits still to come
+export type Levels = { entry: number; stop: number; target: number | null } & { [k: `tp${number}`]: number } // target null: its strategy has none
+const keysOf = (l: Levels) => Object.keys(l) as Level[]
 export interface Rect { top: number; bottom: number }
 
 /** Profit at `price` the way the ledger counts an open position's (broker.py `snapshot`): after the entry fee. */
 export const pnlAt = (p: Pick<PaperPosition, 'side' | 'qty' | 'entry' | 'entry_fee' | 'booked'>, price: number) =>
   (p.side === 'long' ? 1 : -1) * p.qty * (price - p.entry) - p.entry_fee + (p.booked?.pnl ?? 0)
+
+/** What the whole trade makes if it runs to `target`: each partial take-profit on the way at its own price, the rest there. */
+export function pnlThrough(p: Pick<PaperPosition, 'side' | 'qty' | 'qty0' | 'entry' | 'entry_fee' | 'booked' | 'tps'>, target: number): number {
+  const d = p.side === 'long' ? 1 : -1
+  return (p.tps ?? []).reduce((sum, x) => sum + ((d * (p.qty0 ?? p.qty) * x.pct) / 100) * (x.price - target), pnlAt(p, target))
+}
+/** What one partial take-profit makes, with its share of the entry fee. */
+export const pnlOfTp = (p: Pick<PaperPosition, 'side' | 'qty' | 'qty0' | 'entry' | 'entry_fee'>, pct: number, price: number) =>
+  pnlAt({ side: p.side, entry: p.entry, qty: ((p.qty0 ?? p.qty) * pct) / 100, entry_fee: (p.entry_fee * pct) / 100 }, price)
 
 export const idxTick = (price: number) => (price < 200 ? 1 : price < 500 ? 2 : price < 2000 ? 5 : price < 5000 ? 10 : 25)
 
@@ -83,7 +93,7 @@ export function tagTop(y: number, up: boolean, taken: Rect[]): number {
 
 export class PaperLayer implements ISeriesPrimitive<Time> {
   /** Where each line is (null: no line) and the pane's left edge, width and height. */
-  onPaint: ((y: Record<Level, number | null>, left: number, w: number, h: number) => void) | null = null
+  onPaint: ((y: Partial<Record<Level, number | null>>, left: number, w: number, h: number) => void) | null = null
   onNear: ((near: boolean) => void) | null = null
   private chart: IChartApi | null = null
   private series: ISeriesApi<SeriesType> | null = null
@@ -137,8 +147,8 @@ export class PaperLayer implements ISeriesPrimitive<Time> {
     if (near !== this.wasNear) { this.wasNear = near; this.onNear?.(near) }
   }
 
-  private colors(): Record<Level, string> {
-    return { entry: this.pos?.side === 'short' ? PAPER_RED : PAPER_BLUE, stop: PAPER_RED, target: PAPER_GREEN }
+  private color(k: Level): string {
+    return k === 'entry' ? (this.pos?.side === 'short' ? PAPER_RED : PAPER_BLUE) : k === 'stop' ? PAPER_RED : PAPER_GREEN
   }
 
   private paint(target: Parameters<IPrimitivePaneRenderer['draw']>[0]) {
@@ -147,14 +157,15 @@ export class PaperLayer implements ISeriesPrimitive<Time> {
     target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width: W, height: H } }) => {
       this.paintTrades(ctx, chart)
       if (!pos || !levels) return
-      const y = { entry: this.yOf(levels.entry), stop: this.yOf(levels.stop), target: this.yOf(levels.target) }
-      const col = this.colors()
+      const y: Partial<Record<Level, number | null>> = Object.fromEntries(keysOf(levels).map((k) => [k, this.yOf(levels[k])]))
       ctx.save()
       ctx.lineWidth = 1
-      for (const k of ['stop', 'target', 'entry'] as const) {
-        if (y[k] === null) continue
-        ctx.strokeStyle = col[k]
-        ctx.beginPath(); ctx.moveTo(0, Math.round(y[k]) + 0.5); ctx.lineTo(W, Math.round(y[k]) + 0.5); ctx.stroke()
+      for (const k of keysOf(levels).reverse()) { // the entry last, over the others
+        const at = y[k]
+        if (at === null || at === undefined) continue
+        ctx.strokeStyle = this.color(k)
+        ctx.setLineDash(k.startsWith('tp') ? [4, 3] : [])
+        ctx.beginPath(); ctx.moveTo(0, Math.round(at) + 0.5); ctx.lineTo(W, Math.round(at) + 0.5); ctx.stroke()
       }
       ctx.restore()
       const left = chart.priceScale('left')
@@ -215,16 +226,18 @@ export class PaperLayer implements ISeriesPrimitive<Time> {
   private paintAxis(target: Parameters<IPrimitivePaneRenderer['draw']>[0]) {
     const { levels } = this
     if (!this.series || !this.pos || !levels) return
-    const last = this.lastTag(), taken: Rect[] = last ? [last] : [], col = this.colors()
+    const last = this.lastTag(), taken: Rect[] = last ? [last] : []
     target.useMediaCoordinateSpace(({ context: ctx, mediaSize: { width, height } }) => {
       ctx.save()
       ctx.font = `12px ${this.font}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
-      for (const k of ['entry', 'stop', 'target'] as const) {
+      // nearest the last price first: a crowded tag is pushed away from it, so the tags keep the order of their prices
+      const off = (k: Level) => Math.abs((this.yOf(levels[k]) ?? Infinity) - (last?.top ?? 0))
+      for (const k of keysOf(levels).sort((a, b) => off(a) - off(b) || 0)) {
         const price = levels[k], y = this.yOf(price)
         if (price === null || y === null || y < 0 || y > height) continue
         const top = tagTop(y, last !== null && y < last.top + TAG / 2, taken)
         taken.push({ top, bottom: top + TAG })
-        ctx.fillStyle = col[k]; ctx.fillRect(0, top, width, TAG)
+        ctx.fillStyle = this.color(k); ctx.fillRect(0, top, width, TAG)
         ctx.fillStyle = '#ffffff'; ctx.fillText(this.text(price), 6, top + TAG / 2)
       }
       ctx.restore()

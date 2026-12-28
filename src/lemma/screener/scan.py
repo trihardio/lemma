@@ -88,6 +88,7 @@ WATCH_EVIDENCE = {
     "swing": "Round 15 (13 Dec 2026): Crash Rebound v2 made +0.405R a trade on 2022-26 daily bars, but ten market-wide "
              "crash days carry all of it; Donchian and Squeeze made +0.01R to +0.12R. None passes the paper-route rule.",
 }
+VERSION = re.compile(r" v\d+\b.*$")
 STALE_RUN = 900            # a job file not written for this long while "running" is reported as stopped (awake time);
                            # one started by this process is seen at once when its process ends (_PROCS)
 SLEPT = 60                 # a scan the Mac slept through for longer than this read out-of-date bars: it runs again
@@ -584,12 +585,14 @@ def scan(market: str, kind: str, venue: str = "all", progress: Any = None, now: 
     share_min = CRYPTO_MIN_SHARE if market == "crypto" else MIN_SHARE
     # Crypto screens every coin (Rassam, 2026-11-29) and must not come back empty (2026-12-13: "i dont want the
     # screener to filter so much coins that it doesnt detect any at all"): the best retired strategies always run
-    # beside the live ones, whose event rules (new listings, delisting notices) fire only a few days a month. Their
-    # rows are watch only: capped at D, never an alert, never taken by the bot.
-    watch = [s | {"watch": True} for s in strategies(market, kind, retired=True)] if market == "crypto" else []
+    # beside the live ones, whose event rules (new listings, delisting notices) fire only a few days a month. Since
+    # 2026-12-25 the stock markets show them too ("all of the strategies ... give signals in the screener", D-254), but not an old version
+    # of a live one. Their rows are watch only: capped at D, never an alert, never taken by the bot, left out of the IDX Brief.
+    family = {VERSION.sub("", s["name"]) for s in strats}
+    watch = [s | {"watch": True} for s in strategies(market, kind, retired=True) if VERSION.sub("", s["name"]) not in family]
     watch_only = bool(watch) and not strats
     strats = strats + watch
-    base = {"watch_only": watch_only, "watch_why": f"{empty_note(market, kind)} {WATCH_EVIDENCE[kind]}" if watch_only else None, "market": market, "kind": kind, "venue": venue if market == "crypto" else None,
+    base = {"watch_only": watch_only, "watch_why": f"{empty_note(market, kind)} {WATCH_EVIDENCE[kind] if market == 'crypto' else ''}".strip() if watch_only else None, "market": market, "kind": kind, "venue": venue if market == "crypto" else None,
             "as_of": datetime.fromtimestamp(now, UTC).isoformat(timespec="seconds"), "min_share": share_min,
             "strategies": [{k: s[k] for k in ("spec", "name", "tf", "grade")} | {"watch": bool(s.get("watch"))} for s in strats]}
     if not strats and market != "crypto":  # crypto still makes its limit plans for every coin
@@ -691,9 +694,11 @@ def scan(market: str, kind: str, venue: str = "all", progress: Any = None, now: 
     coins, coins_note = coin_plans(uni, bars, kind, cfg, pumped, errors, progress) if market == "crypto" else (None, None)
     if progress:
         progress(len(uni), len(uni), "ranking")
-    ranked = rank(rows, all_fired=market == "idx")
+    ranked = rank([r for r in rows if market == "crypto" or not r["watch_only"]], all_fired=market == "idx")
     if market == "idx" and kind == "swing":
         ranked, stock_order = idx_order.tag(ranked)
+    if market != "crypto":  # ranked apart: a watch-only row takes no place from a live one
+        ranked += rank([r for r in rows if r["watch_only"]])
     if market == "crypto":
         ranked, coin_order = coin_rank.tag(ranked, coins, now)
     scanned = len({s for s, t in bars if t in tfs})  # not the daily bars loaded only for the IDX pump rule
@@ -707,7 +712,7 @@ def scan(market: str, kind: str, venue: str = "all", progress: Any = None, now: 
                        "errors": errors[:40], "note": empty_note(market, kind)}
     return base | {"rows": ranked, "matches": len(rows), "scanned": scanned, "universe": len(uni),
                    "what": what, "errors": errors[:40],
-                   "note": (f"Watch only, no tested edge: no crypto {kind} strategy is live, so {scanned} of {len(uni)} coins were "
+                   "note": (f"Watch only, no tested edge: no {market.upper()} {kind} strategy is live, so {scanned} of {len(uni)} symbols were "
                             f"checked against the {len(strats)} best retired ones. " if watch_only else
                             f"{len(watch)} retired {'strategy runs' if len(watch) == 1 else 'strategies run'} beside the live ones, "
                             "watch only (capped at D, no alerts). "

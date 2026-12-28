@@ -84,7 +84,7 @@ tags: [system, dev]
 - [ ] Round 23 (D-252): read `scripts/research/round23/results/next.md` before planning round 24; `dropped.md` beside it holds what failed.
 - [x] Round 23: The Whole Plan adds up the six core accounts on paper (read only, D-252). Still open: one account that really trades all six together, which would also test evening-out and top-ups.
 - [ ] Round 23, before any real money: ask the broker for the margin on ten current small-company picks; at 100% the plan loses 0.1 to 0.7 points a year. Keep 8% of the US money free of margin.
-- [ ] Round 23: cut the paper menu to about 30 accounts, one per bet. Choosing one book per bet from the past made 2.6 points a year more at equal swings; the twins go first (`scripts/research/round23/one_account/`). Rassam decides.
+- [ ] 31 March 2027 (D-253): cut the paper menu to about 30 accounts, one per bet. Choosing one book per bet from the past made 2.6 points a year more at equal swings; the twins go first (`scripts/research/round23/one_account/`). Not before the first pass and drop check.
 - [ ] Round 23: build the daily idx.id report reader for the weak-earnings warning before the March 2027 filing season; it could replace the planned Report Vote Book.
 - [ ] Round 23: run the frozen US Desk rule once on October to December 2026 when the SEC publishes that quarter (expected January 2027).
 - [ ] Round 23: any IDX rights issue on weak days lost 18% in 60 sessions (56 cases, t -5.2). Test it as a do-not-hold mark from the first notice.
@@ -176,6 +176,8 @@ tags: [system, dev]
 
 
 ## Done
+- [x] 2026-12-26: partial take-profits on hand-made paper trades, up to five, in the Paper panel and on the chart (D-255). Also: ⌘ (Ctrl on Windows) snaps before a drawing is placed, and each drawing tool starts with the preset picked for it last (D-256). Open: no part has filled on a live price yet
+- [x] 2026-12-25: every strategy written in code gives signals in the Screener popup (Signals) and on the chart, and a stopped paper account trades on marked "no real money" (D-253, D-254)
 - [x] Round 23 (2026-12-25, D-252): 16 labs, 26 claims reviewed; nine paper accounts and The Whole Plan; pass and drop lines on every account; weak-earnings warning for IDX stocks. [[2026-12-25 Strategies round 23]]
 - [x] 2026-12-25: Bar replay starts wherever you press, also on a drawn line or with a drawing tool chosen (D-250)
 - [x] Videos of every loading and waiting animation, 2026-12-25: seven clips and one with all of them (3.5 minutes), in `Lemma animations` in Rassam's Movies folder, not in the repo. Filmed from the real components on a separate page; no app file changed

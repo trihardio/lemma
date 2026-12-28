@@ -19,7 +19,7 @@ Object.assign(globalThis, {
   localStorage: { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); writes.push(k) } },
   addEventListener: (_: string, f: (typeof heard)[number]) => { heard.push(f) },
 })
-const { addDrawing, clearDrawings, closeEditor, draw, drawingsOf, openEditor, setStyle, undo, undoAt } = await import('../src/chart/drawings.ts')
+const { addDrawing, clearDrawings, cloneDrawing, closeEditor, draw, drawingsOf, lastTemplate, openEditor, setStyle, undo, undoAt } = await import('../src/chart/drawings.ts')
 const { createStore, saveFailed } = await import('../src/chart/mini.ts')
 const { getState, setPlan, setState } = await import('../src/lib/store.ts')
 
@@ -103,4 +103,28 @@ test('a full storage is said, not swallowed', () => {
   s.set({ n: 1 }) // nothing new to save
   localStorage.setItem = setItem
   assert.equal(said, 1)
+})
+
+test('a new drawing starts with the last template of its own tool; a copy keeps its look; Cancel takes the pick back', () => {
+  setState({ symbol: A })
+  const pts = [{ t: 0, p: 1 }, { t: 1, p: 2 }], fib = { kind: 'shape', shape: 'fib', pts } as const
+  const styleOfId = (id: string) => drawingsOf(draw.get(), A).find((d) => d.id === id)?.style
+  const plain = addDrawing(A, fib)
+  assert.equal(styleOfId(plain), undefined)
+  lastTemplate.set({ fib: { style: { color: '#ff0000', width: 3 } }, rect: { style: { width: 2 }, text: 'FVG' } }) // what the Template menu does
+  assert.deepEqual(styleOfId(addDrawing(A, fib)), { color: '#ff0000', width: 3 })
+  assert.deepEqual(styleOfId(addDrawing(A, { ...fib, style: { width: 1 } })), { color: '#ff0000', width: 1 }) // the tool's own setting wins
+  assert.equal(styleOfId(addDrawing(A, { kind: 'hline', p: 5 })), undefined)
+  const box = addDrawing(A, { kind: 'shape', shape: 'rect', pts })
+  assert.equal(drawingsOf(draw.get(), A).find((d) => d.id === box)?.text, 'FVG') // the template's label comes along
+  cloneDrawing(plain)
+  assert.equal(styleOfId(draw.get().selected!), undefined)
+  assert.deepEqual(JSON.parse(kept.get('terminal.drawlast.v1')!), { fib: { style: { color: '#ff0000', width: 3 } }, rect: { style: { width: 2 }, text: 'FVG' } }) // kept for the next start
+
+  openEditor(plain)
+  lastTemplate.set({ fib: { style: { color: '#00ff00' } } })
+  closeEditor(false)
+  assert.deepEqual(lastTemplate.get().fib, { style: { color: '#ff0000', width: 3 } })
+  lastTemplate.set({ fib: undefined }) // Apply defaults
+  assert.equal(styleOfId(addDrawing(A, fib)), undefined)
 })

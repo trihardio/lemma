@@ -65,7 +65,7 @@ class Fade:
     what: str                                                    # "upgrade" or "prize": the events and the picks
     base: float                                                  # share of a setting's part on one event
     top: float                                                   # the most a quiet coin gets
-    halt: float                                                  # percent under the peak; it then closes everything and stops for good
+    halt: float                                                  # percent under the peak; past it: no real money (bot.closes)
     takes: Callable[[list[Any], dict[str, Any]], bool]           # does this setting take this event?
     groups: Callable[[str], tuple[str, ...]]                     # the 48 hours are counted inside each of these
 
@@ -248,7 +248,7 @@ def look(F: Fade, L: dict[str, Any], hour: int, now: float) -> None:
             if hour >= p["hour"] + p["hold"] or p["sym"] not in px[p["ven"]]:
                 close(L, p, now, "time" if hour >= p["hour"] + p["hold"] else "delisted")
         L["peak"] = max(L["peak"], L["equity"])
-        if L["equity"] <= L["peak"] * (1 - F.halt / 100):
+        if bot.closes(L, L["equity"], F.halt):
             L["killed"] = now
             for p in list(L["lots"]):
                 close(L, p, now, "stop rule")

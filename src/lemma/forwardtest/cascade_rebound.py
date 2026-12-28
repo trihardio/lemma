@@ -40,7 +40,7 @@ RULE, FILE = "crypto-cascade-rebound", "cascade_rebound.json"
 PICKS = json.loads((bot.ROOT / "config/round19/cascade_rebound.json").read_text(encoding="utf-8"))
 CACHE = bot.ROOT / "data" / "cache" / "cascade_rebound"
 TOP, LAST = 40, 100
-HALT = 40.0          # percent under the peak: 1.25 x the reviewer's worst fall of 32.3%; it then stops for good
+HALT = 40.0          # percent under the peak: 1.25 x the reviewer's worst fall of 32.3%; past it: no real money (bot.closes)
 SETTLE = 5           # seconds past the hour: the bar that just closed is final
 RETRY = 60           # seconds before another try after a failed read: an hour late is too late
 DAY, HOUR = 86_400, 3_600
@@ -145,7 +145,7 @@ def check(L: dict[str, Any], now: float) -> None:
         if hour >= L["free"]:
             sell(L, px, now, "24 hours")
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         if L["positions"]:
             sell(L, px, now, "stop rule")

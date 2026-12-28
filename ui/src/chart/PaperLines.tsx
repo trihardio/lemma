@@ -2,16 +2,19 @@
 // live profit on the line and, on hover, close, reverse, the TP and SL tags to drag and the ring. A tag moves the level
 // the position has, and TP adds a target to one without (its strategy has none); the levels' own labels drag too. Paper only: each action goes to
 // Lemma's paper broker, which checks it again.
-import { ArrowUpDown, X } from 'lucide-react'
+import { ArrowUpDown, Plus, X } from 'lucide-react'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { api, type PaperPosition } from '../api'
 import { fmtNum, fmtPrice, fmtQty, fmtSigned, marketOf, refusalText, tickerOf, tone } from '../lib/format'
 import { handChanged, handClosed, handOpened, paperChanged } from './paper'
-import { PAPER_BLUE, PAPER_GREEN, PAPER_RED, pnlAt, snapPrice, type Level, type PaperLayer } from './paperlayer'
+import { MAX_TPS, nextTp } from './paperbook'
+import { PAPER_BLUE, PAPER_GREEN, PAPER_RED, pnlAt, pnlOfTp, pnlThrough, snapPrice, type Level, type Levels, type PaperLayer } from './paperlayer'
 import { toast } from './state'
 
-type Part = 'stop' | 'target'
-const NAME = { stop: 'Stop', target: 'Target' } as const, SHORT = { stop: 'SL', target: 'TP' } as const
+type Part = Exclude<Level, 'entry'>
+const nameOf = (k: Part) => (k === 'stop' ? 'Stop' : k === 'target' ? 'Target' : 'Partial take-profit')
+const SHORT = { stop: 'SL', target: 'TP' } as const
+const tpAt = (k: Part) => (k.startsWith('tp') ? Number(k.slice(2)) : -1) // which partial take-profit, -1 for the stop and target
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: PaperPosition; last: number | null; dec: number }) {
@@ -25,15 +28,18 @@ export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: 
   // a dragged level stays where it was dropped until the server's own level changes: a read that was already running
   // when it was dropped still brings the old one
   const [move, setMove] = useState<{ part: Part; price: number; from: number | null } | null>(null)
-  if (move && !dragging && pos[move.part] !== move.from) setMove(null)
+  const tps = pos.tps ?? []
+  const held = (k: Part): number | null => (k === 'stop' || k === 'target' ? pos[k] : tps[tpAt(k)]?.price ?? null)
+  if (move && !dragging && held(move.part) !== move.from) setMove(null)
 
-  const levels = { entry: pos.entry, stop: pos.stop, target: pos.target, ...(move ? { [move.part]: move.price } : {}) }
+  const levels: Levels = { entry: pos.entry, stop: pos.stop, target: pos.target,
+    ...Object.fromEntries(tps.map((x, i) => [`tp${i}`, x.price])), ...(move && held(move.part) === move.from ? { [move.part]: move.price } : {}) }
   const closing = sent || pos.closing !== null
   const market = marketOf(pos.symbol), idx = market === 'idx'
   const cash = (v: number | null) => (v === null ? '—' : fmtSigned(v, idx ? 0 : 2))
   const upnl = last === null ? pos.upnl : pnlAt(pos, last)
 
-  useEffect(() => { layer.set(pos, levels) }, [layer, pos, levels.stop, levels.target]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { layer.set(pos, levels) }, [layer, pos, JSON.stringify(levels)]) // eslint-disable-line react-hooks/exhaustive-deps
   const timer = useRef(0)
   // kept apart: moving from the line onto a button, the button's enter event comes before the chart's leave event
   const at = useRef({ line: false, buttons: false })
@@ -49,8 +55,8 @@ export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: 
       const el = root.current
       if (!el) return
       el.style.left = `${left}px`; el.style.width = `${w}px`; el.style.height = `${h}px`
-      for (const k of ['entry', 'stop', 'target'] as const) {
-        const row = rows.current[k], top = y[k]
+      for (const k of Object.keys(rows.current) as Level[]) {
+        const row = rows.current[k], top = y[k] ?? null
         if (!row) continue
         row.style.visibility = top === null || top < 0 || top > h ? 'hidden' : 'visible'
         if (top !== null) row.style.transform = `translateY(${Math.round(top)}px)`
@@ -100,25 +106,35 @@ export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: 
       if (price === null) return
       g.moved = true
       setDragging(true)
-      setMove({ part, price: snapPrice(price, idx, dec), from: pos[part] })
+      setMove({ part, price: snapPrice(price, idx, dec), from: held(part) })
     },
     onPointerUp: () => {
       const g = grab.current
       grab.current = null
       setDragging(false)
       if (!g?.moved || !move) return
-      if (move.price === pos[part]) { setMove(null); return }
+      if (move.price === held(part)) { setMove(null); return }
       act(async () => {
-        await api.paperAmend(pos.id, { [part]: move.price })
-        toast(`${NAME[part]} moved to ${fmtPrice(pos.symbol, move.price)}`)
+        await api.paperAmend(pos.id, tpAt(part) < 0 ? { [part]: move.price } : { tps: tps.map((x, i) => (i === tpAt(part) ? { ...x, price: move.price } : x)) })
+        toast(`${nameOf(part)} moved to ${fmtPrice(pos.symbol, move.price)}`)
       })
     },
     onPointerCancel: () => { grab.current = null; setDragging(false); setMove(null) },
   })
 
-  const tag = (part: Part) => (
+  const addTp = () => act(async () => {
+    const x = nextTp(pos, last, idx, dec)
+    await api.paperAmend(pos.id, { tps: [...tps, x] })
+    toast(`${x.pct}% closes at ${fmtPrice(pos.symbol, x.price)}. Drag its line to move it; the Paper panel changes the share.`)
+  })
+  const dropTp = (i: number) => act(async () => {
+    await api.paperAmend(pos.id, { tps: tps.filter((_, k) => k !== i) })
+    toast('Partial take-profit taken off')
+  })
+
+  const tag = (part: 'stop' | 'target') => (
     <span className="pl-tag pl-hot" data-part={part} data-below={(part === 'stop') === (pos.side === 'long') || undefined} {...drag(part)}
-      title={`Drag to ${pos[part] === null ? 'add a' : 'move the'} ${NAME[part].toLowerCase()} (or type it in the Paper panel)`}>
+      title={`Drag to ${pos[part] === null ? 'add a' : 'move the'} ${nameOf(part).toLowerCase()} (or type it in the Paper panel)`}>
       <svg width="39" height="18" viewBox="0 0 39 18" aria-hidden="true">
         <path d="M3.5.5H31L38.5 9 31 17.5H3.5a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3Z" />
         {[5, 9, 13].flatMap((y) => [6, 9].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="0.9" />))}
@@ -131,10 +147,12 @@ export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: 
   return (
     <div ref={root} className="pl" data-hot={show || undefined} role="group"
       aria-label={`Paper ${pos.side} ${fmtQty(pos.qty)} ${tickerOf(pos.symbol)} at ${fmtNum(pos.entry, dec)}`}>
-      {(['stop', 'target'] as const).filter((part) => levels[part] !== null).map((part) => (
+      {(Object.keys(levels) as Level[]).filter((k): k is Part => k !== 'entry' && levels[k] !== null).map((part) => (
         <div key={part} ref={(el) => { rows.current[part] = el }} className="pl-row" style={{ '--c': part === 'stop' ? PAPER_RED : PAPER_GREEN } as React.CSSProperties}>
-          <span className="pl-pill" data-drag={!closing || undefined} {...drag(part)} title={closing ? undefined : `Drag to move the ${NAME[part].toLowerCase()}`}>
-            <span className="pl-qty">{SHORT[part]}</span>{money(pnlAt(pos, levels[part] ?? pos.entry))}
+          {tpAt(part) >= 0 && !closing && <button type="button" className="pl-btn" disabled={busy} onClick={() => dropTp(tpAt(part))} aria-label="Take off this partial take-profit" title="Take off this partial take-profit"><X size={12} strokeWidth={2} /></button>}
+          <span className="pl-pill" data-drag={!closing || undefined} {...drag(part)} title={closing ? undefined : `Drag to move the ${nameOf(part).toLowerCase()}`}>
+            <span className="pl-qty num">{part === 'stop' || part === 'target' ? SHORT[part] : `TP ${fmtNum(tps[tpAt(part)].pct, 0)}%`}</span>
+            {money(part === 'stop' ? pnlAt(pos, levels.stop) : part === 'target' ? pnlThrough(pos, levels.target ?? pos.entry) : pnlOfTp(pos, tps[tpAt(part)].pct, levels[part] ?? pos.entry))}
           </span>
         </div>
       ))}
@@ -144,6 +162,7 @@ export function PaperLines({ layer, pos, last, dec }: { layer: PaperLayer; pos: 
           <>
             <button type="button" className="pl-btn pl-hot" data-fill disabled={busy} onClick={close} aria-label="Close position" title="Close position (paper)"><X size={12} strokeWidth={2} /></button>
             {idx ? null : <button type="button" className="pl-btn pl-hot" disabled={busy} onClick={reverse} aria-label="Reverse position" title="Reverse position (paper)"><ArrowUpDown size={10} strokeWidth={2} /></button>}
+            {tps.length < MAX_TPS && <button type="button" className="pl-btn pl-hot" disabled={busy} onClick={addTp} aria-label="Add a partial take-profit" title="Add a partial take-profit: close a share on the way to the target"><Plus size={12} strokeWidth={2} /></button>}
           </>
         )}
         <span className="pl-main">

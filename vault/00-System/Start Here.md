@@ -1,7 +1,7 @@
 ---
 type: system
 tags: [system, generated]
-updated: 2026-12-25
+updated: 2026-12-28
 source: claude
 ---
 # Start Here
@@ -15,23 +15,20 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 
 # Last handoff
 
-## 2026-12-25, 20:50 (tab "Round 23 3 p.m. deadline")
-**Nothing is half done.** Rassam gave the word "release" at 20:45, so this entry ships with the round. Round 23 ran from 07:22: 16 labs, 26 claims, all reviewed (15 held, 11 weaker). Results: [[2026-12-25 Strategies round 23]], choices: D-252, log: `scripts/research/round23/STATE.md`.
-- **Done:** nine new paper accounts and "The Whole Plan" (adds six of them up, places no orders), a pass line and a drop line on every account, a warning beside IDX stocks with weak quarterly earnings, and repairs to accounts
-  that traded late or could not book a day.
-- **Changed for tests:** a test of a paper account must patch `bot.DIR` and its cache folder. Once an account is live, the running app holds the same lock and files.
-**Next tab, start here:** between 1 and 4 January 2027 run `wire_fix_clock.py` and `wire_small_coin_carry_five.py` (`days`, then `picks`) in `scripts/research/round23/`, set new shares in
-`config/round23/whole_plan.json`, and reload the app.
-**Not checked:** a real broker's margin for small companies, real opening fills, and the new stock accounts on their first live session (Monday 28 December).
-**Known:** Leveraged Engines A and B show about $122 and $70 too much until that session. The LSE Data allowance is used up until 08:00 on 26 December.
+## 2026-12-28, 15:00 (tab "Screener picks loading visuals")
+**Nothing is half done.** Rassam gave the word "release" with "saveall", so this entry ships with the work below and with D-253 and D-254 of the tab "Work week brief written pieces".
+- **Done (D-255):** partial take-profits on paper trades: `_check_tps` and `_take_tps` in `src/lemma/forwardtest/broker.py`, the ticket and open trades in `ui/src/components/PaperPanel.tsx`, the lines in `ui/src/chart/PaperLines.tsx`.
+- **Done (D-256):** ⌘ or Ctrl snaps before a drawing is placed, and each tool remembers its last preset.
+**Good to know:** if every Yahoo price fails with "unable to open database file", the folder `Library/Caches/py-yfinance` was removed while the app ran. `make api-reload` makes it again (seen on 28 December).
+**Not checked:** a partial take-profit filling on a live price (only on made-up bars), the order of the price tags on screen when two levels are close, the installed desktop app and Windows.
 **Running:** nothing from this tab.
-**Waits for Rassam:** should a paper account that hits its stop keep running, marked "no real money"? And whether to cut the paper menu to about 30 accounts.
+**Waits for Rassam:** nothing.
 
 **Earlier handoffs, in `vault/00-System/Handoff.md`; read the one your task continues:**
+- 2026-12-25, 22:00 (tab "Work week brief written pieces")
+- 2026-12-25, 20:50 (tab "Round 23 3 p.m. deadline")
 - 2026-12-25, 07:20 (tab "Rounds 20-22 results and improvements")
 - 2026-12-25, 07:30 (tab "Work week brief written pieces")
-- 2026-12-25, 03:30 (tab "Round 22 strategy batch testing")
-- 2026-12-25, 03:35 (tab "App polish and bug fixes")
 
 # Open work (Dev Board)
 
@@ -43,7 +40,7 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - Build the Report Vote Book (IDX, round 21) before the March 2027 reports.
 - Round 23 (D-252): read `scripts/research/round23/results/next.md` before planning round 24; `dropped.md` …
 - Round 23, before any real money: ask the broker for the margin on ten current small-company picks; at 100% …
-- Round 23: cut the paper menu to about 30 accounts, one per bet. Choosing one book per bet from the past made …
+- 31 March 2027 (D-253): cut the paper menu to about 30 accounts, one per bet. Choosing one book per bet from …
 - Round 23: build the daily idx.id report reader for the weak-earnings warning before the March 2027 filing …
 - Round 23: run the frozen US Desk rule once on October to December 2026 when the SEC publishes that quarter …
 - Round 23: any IDX rights issue on weak days lost 18% in 60 sessions (56 cases, t -5.2). Test it as a …
@@ -65,8 +62,12 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - **retired** (22)
 - **notes marked forward-testing or live** (3): Crypto Flow Book, Crypto Forced-Flow Book, Crypto Trend Majors
 
-# Every decision, newest first (251)
+# Every decision, newest first (255)
 
+- D-256 A drawing tool snaps before the first point, and remembers its last preset
+- D-255 Partial take-profits on paper trades made by hand
+- D-254 Every strategy written in code gives its signals in the Screener and on the chart
+- D-253 A paper account that hits its stop trades on, marked "no real money", and no account is …
 - D-252 Round 23 closed: new paper accounts, a written pass and drop line for every account, and …
 - D-251 Six habits every strategy round starts from
 - D-250 Every strategy in a drop-down with a search box, a picture while the scan runs, and the …
@@ -124,9 +125,9 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - D-198 LIT NQ goes on paper as an unpassed forward test, judged each evening from LSE Data
 - D-197 LIT AMD inducement tested on NQ, forex and crypto: nothing passes; calls taken while …
 - D-196 Calls taken while Rassam slept, round 15
-- D-195 Round 15: no new crypto low-timeframe rule passes; the delisting short enters at its …
-- D-194 The crypto scan drops stablecoins, gold tokens, ratio contracts, negative stops and stops …
-- D-193 The IDX forward bot scans every IHSG stock, takes every setup and also buys the Brief's …
+- D-195 Round 15: no new crypto low-timeframe rule passes; the …
+- D-194 The crypto scan drops stablecoins, gold tokens, ratio …
+- D-193 The IDX forward bot scans every IHSG stock, takes every …
 - D-192 The crypto Screener no longer comes back empty: the retired …
 - D-191 Audit fixes: the demo account is the median of 50 entry …
 - D-190 Rounds 14 and 14.5: IDX daily rules trade only in the bull …

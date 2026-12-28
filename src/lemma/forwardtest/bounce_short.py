@@ -37,7 +37,7 @@ RULE, FILE = "crypto-failed-bounce-short", "bounce_short.json"
 LEVEL, EMA, TOP, HOLD, SLOTS, SHARE, STOP = 60, 200, 40, 336, 20, 0.025, 0.5
 COIN_COST, BTC_COST = 1.5e-3, 7e-4
 MIN_QV, MIN_DAYS = 2e6, 30
-HALT = 36.0          # percent under the peak: 1.25 x the reviewer's worst fall of 28.4%; frozen 2026-12-22, it then stops for good
+HALT = 36.0          # percent under the peak: 1.25 x the reviewer's worst fall of 28.4%; frozen 2026-12-22, past it: no real money (bot.closes)
 LAG = 120            # seconds an hour's first candle and funding stamp get to be posted
 RETRY = 300
 BARS = 1000          # 4-hour closes a coin: the EMA then weighs what came before by under 0.01%
@@ -192,7 +192,7 @@ def look(L: dict[str, Any], hour: int, px: dict[str, float], hourly: dict[str, d
         if why:
             close(L, p, now, why)
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         for p in list(L["shorts"]):
             close(L, p, now, "stop rule")

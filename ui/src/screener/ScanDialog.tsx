@@ -10,6 +10,7 @@ import { fmtNum, fmtPrice, tickerOf } from '../lib/format'
 import { pickRank } from '../lib/pickrank'
 import { RankCell, RankHead, RankWhy } from './Ranking'
 import { ScanWait } from './ScanWait'
+import { SignalsView } from './SignalsView'
 import { sizeText } from './sizetest'
 import { openSetup } from '../chart/openSetup'
 import { setState, useStore, type ScanFocus } from '../lib/store'
@@ -23,6 +24,8 @@ const MARKETS: Record<string, ScreenerGroup> = { IDX: 'idx', Crypto: 'crypto', U
 const KINDS: Record<string, ScanKind> = { Intraday: 'intraday', Swing: 'swing' }
 const COINS = 'All coins' // crypto only: limit plans for every coin, from the newest scan
 const PUMPS = 'Pumps' // crypto only: the pump bot's live list of fast movers, not a strategy scan
+const SIGNALS = 'Signals' // what the strategies written in code hold and trade next, not a scan
+const OTHER = 'Other' // Signals only: Taiwan, currencies, prediction markets
 const KIND_INFO: Record<ScanKind, string> = {
   intraday: 'Strategies on lower timeframes (15 minutes to 4 hours) that hold minutes to a couple of days.',
   swing: 'Strategies on higher timeframes (4 hours to daily) that hold days to weeks.',
@@ -268,21 +271,23 @@ export function ScanDialog({ open, onClose, meta, focus }: {
   // shows its own market and kind until the popup closes, without changing the saved choice.
   const savedMarket = useStore((s) => s.scanMarket), savedKind = useStore((s) => s.scanKind)
   const [alert, setAlert] = useState<{ market: string; kind: string } | null>(null)
-  const marketLabel = alert?.market ?? (savedMarket in MARKETS ? savedMarket : 'Crypto')
-  const wanted = alert?.kind ?? (savedKind in KINDS || savedKind === PUMPS ? savedKind : 'Swing')
-  const market = MARKETS[marketLabel]
+  const wanted = alert?.kind ?? (savedKind in KINDS || savedKind === PUMPS || savedKind === SIGNALS ? savedKind : 'Swing')
+  const signals = wanted === SIGNALS
+  const marketLabel = alert?.market ?? (savedMarket in MARKETS || (signals && savedMarket === OTHER) ? savedMarket : 'Crypto')
+  const market = MARKETS[marketLabel] ?? 'crypto'
   const kindLabel = wanted === PUMPS && market !== 'crypto' ? 'Intraday' : wanted // only crypto has Pumps
   const choose = (m: string, k: string) => { setAlert(null); setState({ scanMarket: m, scanKind: k }) }
   const setMarket = (m: string) => choose(m, wanted)
-  const setKind = (k: string) => choose(marketLabel, k)
+  const setKind = (k: string) => choose(marketLabel === OTHER && k !== SIGNALS ? 'Crypto' : marketLabel, k)
   const pumps = market === 'crypto' && kindLabel === PUMPS
+  const noScan = pumps || signals // these two show what is, without a scan
   const kind = KINDS[kindLabel] ?? 'intraday'
-  const key = `${market}:${pumps ? 'pumps' : kind}`
+  const key = `${market}:${signals ? 'signals' : pumps ? 'pumps' : kind}`
   useEffect(() => { // a setup from the bell: open on its market and kind
     if (!open) setAlert(null)
     else if (focus) setAlert({ market: label(MARKETS, focus.market), kind: label(KINDS, focus.kind) })
   }, [open, focus]) // eslint-disable-line react-hooks/exhaustive-deps
-  const paper = usePaperOpen(open && !pumps, key)
+  const paper = usePaperOpen(open && !noScan, key)
   const [picked, setShow] = useState('Now') // Now, All coins: the newest scan; Today, Yesterday: that day's matches
   const show = picked === COINS && market !== 'crypto' ? 'Now' : picked
   const past = show === 'Today' || show === 'Yesterday'
@@ -299,12 +304,12 @@ export function ScanDialog({ open, onClose, meta, focus }: {
   useEffect(() => { // the last scan of this market and kind, so the popup opens on a result
     if (!open) return
     setJob(null); setError(null); missed.current = 0
-    if (pumps) return
+    if (noScan) return
     api.scanLatest(market, kind).then((j) => { if (current.current === key) setJob(j) }).catch(fail('The last scan did not load'))
   }, [open, key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // Today: read now, then once a minute while it is shown (the Setup Watch adds scans in the background)
-    if (!open || pumps || !past) return
+    if (!open || noScan || !past) return
     let live = true
     const read = () => api.scanToday(market, kind, show === 'Yesterday' ? 1 : 0)
       .then((d) => { if (live && current.current === key) { setToday(d); setTodayErr(null) } })
@@ -358,23 +363,24 @@ export function ScanDialog({ open, onClose, meta, focus }: {
     <Dialog open={open} onClose={onClose} label="Scan for setups" className="scn">
       <header className="scn-head">
         <h2>Scan for setups</h2>
-        <p className="mute">Symbols where most of a {res?.watch_only ? 'retired' : 'live'} strategy's conditions hold now, graded as a trade. Press a row to see why. Paper only.</p>
+        <p className="mute">{signals ? 'What each strategy written in code holds now and trades next. Press a row to see which ones. Paper only.' : <>Symbols where most of a {res?.watch_only ? 'retired' : 'live'} strategy's conditions hold now, graded as a trade. Press a row to see why. Paper only.</>}</p>
       </header>
       <div className="scn-bar">
-        <Segmented options={Object.keys(MARKETS)} value={marketLabel} onChange={setMarket} label="Market" />
-        <Segmented options={market === 'crypto' ? [...Object.keys(KINDS), PUMPS] : Object.keys(KINDS)} value={kindLabel} onChange={setKind} label="Kind" />
-        <Info label={`What ${kindLabel.toLowerCase()} means`}>{pumps ? 'The pump bot: the coins moving fastest and hardest now, with the stage of the move and the side the pump study supports. Live, no Run needed.' : KIND_INFO[kind]}</Info>
-        {pumps ? null : <Segmented options={['Now', 'Today', 'Yesterday', ...(market === 'crypto' ? [COINS] : [])]} value={show} onChange={setShow} label="Show" />}
-        {pumps ? null : (
+        <Segmented options={signals ? [...Object.keys(MARKETS), OTHER] : Object.keys(MARKETS)} value={marketLabel} onChange={setMarket} label="Market" />
+        <Segmented options={[...Object.keys(KINDS), ...(market === 'crypto' && marketLabel !== OTHER ? [PUMPS] : []), SIGNALS]} value={kindLabel} onChange={setKind} label="Kind" />
+        <Info label={`What ${kindLabel.toLowerCase()} means`}>{signals ? 'What the strategies written in code hold and trade next, by symbol. Live, no Run needed.' : pumps ? 'The pump bot: the coins moving fastest and hardest now, with the stage of the move and the side the pump study supports. Live, no Run needed.' : KIND_INFO[kind]}</Info>
+        {noScan ? null : <Segmented options={['Now', 'Today', 'Yesterday', ...(market === 'crypto' ? [COINS] : [])]} value={show} onChange={setShow} label="Show" />}
+        {noScan ? null : (
           <button type="button" className="btn btn-primary scn-run" onClick={run} disabled={running}>
             <Play size={14} strokeWidth={1.8} aria-hidden="true" /> {running ? 'Running' : 'Run'}
           </button>
         )}
       </div>
       <div className="scn-body">
+        {signals ? <SignalsView key={marketLabel} market={marketLabel === OTHER ? 'other' : market as 'idx' | 'crypto' | 'us'} label={marketLabel === OTHER ? 'other' : marketLabel} meta={meta} onChart={(s) => { openSetup(s); onClose() }} /> : null}
         {pumps ? <MoversView meta={meta} onChart={(s) => { openSetup(s); onClose() }} /> : null}
         {paper.note ? <p className="scn-note" role="status">{paper.note}</p> : null}
-        {!pumps && past ? (
+        {!noScan && past ? (
           <TodayView data={today} error={todayErr} meta={meta} day={show === 'Today' ? 'today' : 'yesterday'} paper={paper} onChart={(r) => {
             const { entry, stop, targets } = r.plan
             openSetup(r.symbol, { tf: meta.timeframes.includes(r.tf) ? r.tf : undefined,
@@ -382,13 +388,13 @@ export function ScanDialog({ open, onClose, meta, focus }: {
             onClose()
           }} />
         ) : null}
-        {pumps || !past ? (<>
+        {noScan || !past ? (<>
         {error ? <Notice title={error.title}>{error.text}</Notice> : null}
         {running && p ? (
           <ScanWait key={job!.job_id} market={market} p={p} />
         ) : null}
         {job?.status === 'error' ? <Notice title="The scan stopped">{job.error}</Notice> : null}
-        {!job && !error && !pumps ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
+        {!job && !error && !noScan ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
         {res && show === COINS ? (
           <CoinPlans res={res} tz={meta.display_timezone} paper={paper} jobId={job?.job_id ?? null} onChart={(c, side, pl) => {
             openSetup(c.symbol, { tf: meta.timeframes.includes(c.tf) ? c.tf : undefined, plan: { side, entry: pl.entry, stop: pl.stop, targets: pl.targets } })

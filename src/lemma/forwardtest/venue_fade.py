@@ -356,7 +356,7 @@ def positions(L: dict[str, Any], now: float, m: ModuleType) -> None:
     else:
         fb.settle(L, px, {}, now)
     L["peak"] = max(L["peak"], L["equity"])
-    if not seen and L["equity"] <= L["peak"] * (1 - m.HALT / 100):  # never decided afterwards: the next look has the price of its own moment
+    if not seen and bot.closes(L, L["equity"], m.HALT):  # never decided afterwards: the next look has the price of its own moment
         L["killed"], left = now, list(L["shorts"])
         settle(L, px, now)
         for p in left:

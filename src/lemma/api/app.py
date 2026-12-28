@@ -932,6 +932,11 @@ def plan_spoken(body: SpokenPlanIn) -> JSONResponse:
 
 
 # ── routes: paper broker (forwardtest/broker.py; paper only, nothing reaches an exchange) ──
+class PaperTp(BaseModel):
+    price: float = Field(gt=0)
+    pct: float = Field(gt=0, lt=100)  # share of the whole trade that closes there
+
+
 class PaperOrderIn(BaseModel):
     symbol: str = Field(min_length=1, max_length=64)
     side: Literal["long", "short"]
@@ -941,6 +946,7 @@ class PaperOrderIn(BaseModel):
     target: float
     leverage: float | None = Field(None, ge=1, le=200)  # crypto, forex, commodities; None = the highest past the stop
     at: float | None = Field(None, gt=0)  # market orders: the price on screen, filled at once; None = the last price
+    tps: list[PaperTp] = []  # partial take-profits before the target
 
 
 class PaperSetupKey(BaseModel):
@@ -962,6 +968,7 @@ class PaperAtIn(BaseModel):
 class PaperAmendIn(BaseModel):
     stop: float | None = None
     target: float | None = None
+    tps: list[PaperTp] | None = None  # every partial take-profit still to come; [] takes them off, None leaves them
 
 
 def _paper(fn: Callable[[], Any]) -> Any:
@@ -998,9 +1005,10 @@ def paper_place(body: PaperOrderIn) -> JSONResponse:
     _source(body.symbol)
     if body.type == "market":
         return JSONResponse(sanitize(_paper(lambda: paper_hand.open_now(body.symbol, body.side, body.stop, body.target, paper_hand.STORE,
-                                                                        body.at, body.leverage))))
+                                                                        body.at, body.leverage, tps=[x.model_dump() for x in body.tps]))))
     return JSONResponse(sanitize(_paper(lambda: paper_broker.place(body.symbol, body.side, body.type, body.stop, body.target,
-                                                                   body.price, leverage=body.leverage, path=paper_hand.STORE))))
+                                                                   body.price, leverage=body.leverage, path=paper_hand.STORE,
+                                                                   tps=[x.model_dump() for x in body.tps]))))
 
 
 @app.post("/api/paper/setups")
@@ -1048,7 +1056,8 @@ def paper_reverse(position_id: str, body: PaperAtIn) -> JSONResponse:
 
 @app.patch("/api/paper/positions/{position_id}")
 def paper_amend(position_id: str, body: PaperAmendIn) -> dict[str, bool]:
-    _paper(lambda: paper_broker.amend(position_id, body.stop, body.target, path=paper_hand.ledger_of(position_id)))
+    tps = None if body.tps is None else [x.model_dump() for x in body.tps]
+    _paper(lambda: paper_broker.amend(position_id, body.stop, body.target, path=paper_hand.ledger_of(position_id), tps=tps))
     return {"ok": True}
 
 
@@ -1124,6 +1133,22 @@ def forward_bot_settings(body: ForwardBotIn, market: Literal["crypto", "idx"] = 
     _paper(lambda: forward_bot.save_settings(body.running, body.every_min, body.kinds, market=market, early=body.early,
                                              early_rules=body.early_rules))
     return JSONResponse(sanitize(forward_bot.status(market)))
+
+
+@app.get("/api/signals")
+def signals_route(market: Literal["idx", "crypto", "us", "other"]) -> JSONResponse:
+    """What every strategy written in code holds or trades next, by symbol (forwardtest/signals.py)."""
+    from lemma.forwardtest import signals
+
+    return JSONResponse(sanitize(signals.view(market)))
+
+
+@app.get("/api/signals/symbol")
+def signals_symbol_route(symbol: str = Query(..., min_length=3, max_length=40)) -> JSONResponse:
+    """The same for one chart symbol, with every change since the log began."""
+    from lemma.forwardtest import signals
+
+    return JSONResponse(sanitize(signals.on_symbol(symbol)))
 
 
 @app.get("/api/paper-books")

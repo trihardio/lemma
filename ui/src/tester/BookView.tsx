@@ -6,7 +6,7 @@ import { Info, More, Seal, Term } from '../components/ui'
 import { fmtClock, fmtDate, fmtNum, fmtPct, tone } from '../lib/format'
 
 const MARKET = { idx: 'IDX stocks', us: 'US stocks', crypto: 'Crypto', tw: 'Taiwan stocks', mixed: 'IDX, coins and US stocks' } as const
-const STATE: Record<string, string> = { running: 'Running', waiting: 'Waiting for its first trading day', killed: 'Stopped at its loss limit', unreadable: 'Its account file could not be read' }
+const STATE: Record<string, string> = { running: 'Running', waiting: 'Waiting for its first trading day', killed: 'Closed for good', unreadable: 'Its account file could not be read' }
 export const stateWord = (s: string) => STATE[s] ?? s
 
 /** Green days, weeks and months so far, beside the share to plan on. */
@@ -55,7 +55,7 @@ function Plan({ p }: { p: NonNullable<CodedStrategy['plan']> }) {
           ))}
         </ul>
         <p>
-          In between it stays on paper. A fall of {fmtNum(p.fall_pct, 0)}% from its top ends it at once.
+          In between it stays on paper. A fall of {fmtNum(p.fall_pct, 0)}% from its top ends it at once; it trades on with pretend money.
           {(['trades', 'weekends'] as const).map((k) => p.enough[k] && ` A check counts only after ${p.enough[k][1]} ${k}.`)}
           {p.note && ` ${p.note}.`}
         </p>
@@ -88,7 +88,7 @@ export function BookView({ b, tz }: { b: CodedStrategy; tz: string }) {
         <span className="ts-grade" data-grade={b.grade} aria-label={`Grade ${b.grade}`}>{b.grade}</span>
         <div>
           <h2>{b.name}</h2>
-          <p className="mute">{MARKET[b.market]} · Round {b.round} · {stateWord(b.state)}</p>
+          <p className="mute">{MARKET[b.market]} · Round {b.round} · {stateWord(b.state)}{b.plan?.state === 'ended' && ' · No real money'}</p>
         </div>
       </header>
       <p className="pstrat-what selectable">{b.what}</p>
@@ -103,7 +103,7 @@ export function BookView({ b, tz }: { b: CodedStrategy; tz: string }) {
             <div className="kv"><dt>Return so far</dt><dd className={`num ${tone(b.return_pct)}`}>{fmtPct(b.return_pct)}</dd></div>
             <div className="kv"><dt>Account</dt><dd className="num">{fmtNum(b.equity, 0)} {b.currency}</dd></div>
             <div className="kv"><dt>Worst fall so far</dt><dd className="num">{fmtNum(b.max_drawdown_pct, 2)}%</dd></div>
-            {b.halt_pct !== null && <div className="kv"><dt>Stops for good at a fall of</dt><dd className="num">{fmtNum(b.halt_pct, 0)}%</dd></div>}
+            {b.halt_pct !== null && <div className="kv"><dt>No real money after a fall of</dt><dd className="num">{fmtNum(b.halt_pct, 0)}%</dd></div>}
             <div className="kv"><dt>Open positions</dt><dd className="num">{b.n_positions}</dd></div>
             {b.n_orders > 0 && <div className="kv"><dt>Orders waiting</dt><dd className="num">{b.n_orders}</dd></div>}
             {b.closed !== null && <div className="kv"><dt>Closed trades</dt><dd className="num">{b.closed}</dd></div>}

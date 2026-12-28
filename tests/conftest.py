@@ -65,3 +65,12 @@ def _small_exchange(monkeypatch):
     from lemma.forwardtest import flow_book
 
     monkeypatch.setattr(flow_book, "MIN_LISTED", 1)
+
+
+@pytest.fixture(autouse=True)
+def _accounts_close_at_their_own_stop(monkeypatch):
+    """A paper account closes only after losing nearly everything (bot.CLOSE_FALL, D-253). The tests of how each one closes reach that at its own,
+    nearer line; tests/test_account_stop.py tests the real one."""
+    from lemma.forwardtest import bot
+
+    monkeypatch.setattr(bot, "CLOSE_FALL", 0.0)

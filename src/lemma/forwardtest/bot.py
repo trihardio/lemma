@@ -92,6 +92,7 @@ from lemma.screener.hunt import asset
 log = logging.getLogger(__name__)
 _shown = threading.local()  # past_broken: the account files that could not be used, and the last one read
 BROKEN = "Its account file could not be read"
+CLOSE_FALL = 90.0  # percent under its top: an account that has lost nearly everything is closed
 ROOT = broker.ROOT
 DIR = ROOT / "data" / "portfolio" / "forward-bot"
 LEDGER = broker.STORE
@@ -361,6 +362,15 @@ def tested_risk(spec: str | None) -> float:
 # ── candidates ───────────────────────────────────────────────
 def key_of(row: dict[str, Any]) -> str:
     return f"{asset(row['symbol'])}|{row['spec']}|{row['side']}|{row.get('bar_time')}"
+
+
+def closes(L: dict[str, Any], equity: float, halt: float) -> bool:
+    """Whether the paper account of the ledger `L` sells everything and stops. A fall of `halt` percent from its top only ends it for real money, for
+    good: `no_money` in the ledger, shown by paper_rules.view. On paper it trades on, because a sound account hits such a line too, and closing it
+    hides what follows (D-253)."""
+    if equity <= L["peak"] * (1 - halt / 100):
+        L["no_money"] = True
+    return equity <= L["peak"] * (1 - max(halt, CLOSE_FALL) / 100)
 
 
 def why_not(row: dict[str, Any], judged: set[str], held: set[str], cfg: dict[str, Any]) -> str | None:

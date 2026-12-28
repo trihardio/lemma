@@ -222,7 +222,7 @@ def rebalance(L: dict[str, Any], w: pd.Series, px: dict[str, float], stamps: dic
     before = L["equity"]
     got = settle(L, px, stamps, now) if L["positions"] else {"price": 0.0, "funding": 0.0}
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - (halt or halt_pct()) / 100) or (
+    if bot.closes(L, L["equity"], halt or halt_pct()) or (
             judge and len(L["days"]) >= judge and L["equity"] <= EQUITY0):
         L["killed"], w = now, w.iloc[:0]
     cost = trade_to(L, w, px)

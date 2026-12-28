@@ -426,11 +426,19 @@ Free public sources, no keys, no AI. A read with `watch=true` (the default) star
 - `labels`: `{wallets, kinds, learned, commit, fetched, packs}`; `config`: `{btc_min, usd_min, watch_minutes, keep_hours}`.
 CLI for the bots: `python -m lemma onchain transfers|flows|smart|stables|crowd|labels [--asset X] [--hours 24]`.
 
+### Signals of the strategies written in code: `GET /api/signals?market=` and `GET /api/signals/symbol?symbol=`
+
+`market` is `idx`, `crypto`, `us` or `other` (Taiwan, currencies, prediction markets). `rows` has one row a symbol: how many accounts are `long`, `short` or `hedged`, how many
+changed in the last 24 hours (`new`) or have an order that opens or closes (`next`), and `signals`, one for each account, with its side, share of its money, `since` and
+`next` (`does`: `enter`, `exit` or `resize`; `at`; `why`). `accounts` names each rule with its letter and `no_money` (D-253); `idle` lists the accounts of that market that hold nothing.
+`symbol` is null where the chart has no prices. The second route gives one chart symbol's `now`, and `changes`: every change of side since `began`.
+A look for changes runs every two minutes and writes `signals/<year>-<month>.jsonl` beside the paper accounts (`forwardtest/signals.py`). No bot reads either.
+
 ### Paper strategies that are code: `GET /api/paper-books`
 
 `{"books": [...]}`, best letter first: the strategies on paper that are not `strategies/*.yaml` files (round 19 on). Each row has its
 `market` (`idx`, `us`, `crypto`, `tw` for Taiwan, `mixed` for one account over several), name, `what`, `warning`, `grade` and `checks`, the reviewer's `tested` figures and `years`, and its live paper account. Texts come from
-`config/paper_books.yaml`; the letter's rule is in `forwardtest/books.py` and never reaches the Screener or the Brief.
+`config/paper_books.yaml`; the letter's rule is in `forwardtest/books.py`; the Screener shows it under Signals only, and it never reaches the scan or the Brief.
 `waits` says which data an account is waiting for (`next_try`: when it looks again, unix seconds) and `missed` that it was too late to decide
 for the last session; neither is an error. An account whose file cannot be read has `state: "unreadable"`, its `error` and no figures.
 `green` (`forwardtest/green_days.py`): `days`, `weeks` and `months` as `[green, all]` over the last 90 days the account keeps, leaving out days on which nothing
@@ -511,6 +519,8 @@ is `data/portfolio/paper.json` (git-ignored; delete it to start over). Starting 
   `config/risk.yaml` except the minimum reward:risk (D-108), and fit the account, counting open positions and pending
   orders. No portfolio limits apply. Returns `{ok, order, checks}`; `ok: false` means a
   limit refused it and nothing was queued. 422 on bad input: off the IDX tick, or a limit/stop that would fill at once.
+  `tps` (optional, up to 5): partial take-profits, `[{"price": 4400, "pct": 50}]`. `pct` is a share of the whole trade;
+  each price must lie between the entry and the target, the shares must leave something open, and on IDX each is at least one lot.
 - `POST /api/paper/setups` body `{"items": [{"symbol", "spec", "side", "order"}], "job_id": "<scan id or null>"}` (1 to 60
   items): the Screener popup's Paper buttons. `order` is `market` (default: a market order at the setup's stop and
   target, with the strategy's own exits below) or `limit` (the setup's limit plan; or a coin's own plan, with `spec` `limit:intraday` or `limit:swing` and the
@@ -531,7 +541,7 @@ is `data/portfolio/paper.json` (git-ignored; delete it to start over). Starting 
   stop (`config/screener.yaml → forward_bot.late_r`).
 - Each such trade keeps a copy of its strategy's file next to the ledger (`data/portfolio/paper-specs/`, `exits`), so
   editing or deleting the strategy never changes it. A setup of a deleted strategy is refused. Limit orders, hand-made
-  orders, reversals and trades opened before D-128 have no strategy exits: one stop and one target. The all-coins
+  orders, reversals and trades opened before D-128 have no strategy exits: one stop, one target and any `tps`. The all-coins
   limit plans (`limit:intraday`, `limit:swing`) have no strategy. A closed trade's `reason` is `stop`, `target`,
   `manual`, `exit_rule`, `early_profit`, `time_stop` or `soft_time_stop`.
 - A Screener limit order has `expires` (unix seconds). It ends unfilled then, or once a closed bar reaches its target
@@ -542,7 +552,8 @@ is `data/portfolio/paper.json` (git-ignored; delete it to start over). Starting 
   open. `POST /api/paper/positions/{id}/reverse` does that and opens the opposite side at the same open, sized and
   checked like any order (same answer as `POST /api/paper/orders`), with the first stop and target distances mirrored.
 - `PATCH /api/paper/positions/{id}` body `{"stop": 4250}` and/or `{"target": 4600}` moves the stop or target; each must
-  stay on its side of the last price. 404 when the order or position is gone.
+  stay on its side of the last price. `{"tps": [{"price": 4400, "pct": 50}]}` replaces the partial take-profits still to come
+  (`[]` takes them off); one that fills moves from the position's `tps` to its `parts`. A target moved nearer than a part is refused. 404 when the order or position is gone.
 
 Fills: bars that start after the order only; stop checked before target (and partials) on every bar, and only the stop
 on the fill bar; fees per side, slippage on market and stop fills, IDX ticks against the trader, perp funding per 8 hours.

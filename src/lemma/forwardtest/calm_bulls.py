@@ -221,7 +221,7 @@ def look(L: dict[str, Any], now: float) -> None:
         mark(L, px, stamps, now)
         close_lots(L, {s: max((h for t, h in r.items() if t < hour), default=0.0) for s, r in rows.items()}, set(coins) - trading, now)
         book(L, now)
-        if L["equity"] <= L["peak"] * (1 - HALT / 100):
+        if bot.closes(L, L["equity"], HALT):
             L["killed"] = now
             close_lots(L, {}, set(held(L)), now)
     L["seen"] = hour

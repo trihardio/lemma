@@ -272,7 +272,7 @@ def book_days(L: dict[str, Any], now: float) -> None:
                           "gross": round(staked / before, 4), "net": 0.0, "bets": len(done), "staked": round(staked, 2),
                           "checks": len(runs), "missed": len(HOURS) - len(runs)})
         L["peak"], L["next_day"] = max(L["peak"], L["days"][-1]["equity"]), ahead(d, 1)
-        if not L["killed"] and L["days"][-1]["equity"] <= L["peak"] * (1 - HALT / 100):
+        if not L["killed"] and bot.closes(L, L["days"][-1]["equity"], HALT):
             L["killed"] = now
 
 

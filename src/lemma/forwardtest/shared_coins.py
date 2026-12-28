@@ -223,7 +223,7 @@ def step(L: dict[str, Any], found: dict[str, dict[str, Any]], wait: bool, now: f
     got = settle(L, px, funding(keys, L["last"] or now, now))
     L["peak"] = max(L["peak"], L["equity"])
     today, before = int(now // DAY), {r: b["qty"] for r, b in L["books"].items()}
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         for b in L["books"].values():
             b["qty"] = {}

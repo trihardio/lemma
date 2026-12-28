@@ -852,7 +852,7 @@ def close_day(L: Rows, now: float, px: dict[str, float]) -> None:
             "plain_names": {m: len(L["plain"].get(m, {})) for m in MARKETS},
         }
     )
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         fb.trade_to(L["units"]["coin"], pd.Series(dtype=float), px)
         for m in ("idx", "us"):

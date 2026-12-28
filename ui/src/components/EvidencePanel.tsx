@@ -7,6 +7,7 @@ import { setState, useStore } from '../lib/store'
 import { setJobs } from '../tester/jobs'
 import { BOOK_KEY } from '../tester/groups'
 import { StrategySelect } from '../tester/StrategySelect'
+import { SymbolSignals } from './SymbolSignals'
 import { GateList, Notice, Skeleton, VerdictSeal } from './ui'
 
 const detailKey = (id: string, ranAt: number) => `backtest:${id}:${ranAt}`
@@ -108,6 +109,7 @@ function EvidencePanelImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; t
           </div>
         )}
       </header>
+      <SymbolSignals symbol={symbol} tz={meta.display_timezone} picked={picked} />
       <p className="plain">How a strategy did on this symbol's past prices. It does not promise a result.</p>
       {body}
       {strategy && (

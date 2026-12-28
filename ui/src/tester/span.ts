@@ -22,7 +22,7 @@ export const planLine = (p: PlanCheck): string => {
   if (p.state === 'ended') {
     return p.why === 'check' && last
       ? `Ended by its check of ${planDay(last.day)}: ${fmtPct(last.result_pct, 1)}, its line was ${fmtPct(last.ends_pct, 1)}.`
-      : `Ended: it fell too far. Its limit is ${fmtNum(p.fall_pct, 0)}% from its top.`
+      : `Ended, no real money: it fell too far. Its limit is ${fmtNum(p.fall_pct, 0)}% from its top.`
   }
   if (p.state === 'early') {
     const short = (['days', 'trades', 'weekends'] as const).filter((k) => p.enough[k] && p.enough[k][0] < p.enough[k][1])

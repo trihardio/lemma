@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Candle, PaperPosition, PaperTrade } from '../src/api.ts'
-import { fillsOf, pnlAt, snapPrice, tagTop, tradeBox } from '../src/chart/paperlayer.ts'
+import { nextTp, readTps } from '../src/chart/paperbook.ts'
+import { fillsOf, pnlAt, pnlOfTp, pnlThrough, snapPrice, tagTop, tradeBox } from '../src/chart/paperlayer.ts'
 
 test('profit counts the side and the entry fee, like the ledger', () => {
   const p = { qty: 10, entry: 100, entry_fee: 1 }
@@ -63,4 +64,18 @@ test('without its first levels the stop comes from the risk at the fill, on the 
   assert.equal(tradeBox({ ...open, init: undefined }, bars)?.stop, 95)
   assert.equal(tradeBox({ ...open, init: undefined, side: 'short', qty: 5, qty0: 10 }, bars)?.stop, 105)
   assert.equal(tradeBox({ ...open, init: { stop: 95, target: null } }, bars)?.target, null)
+})
+
+test('partial take-profits: a first guess halfway to the target, the money of each part, and what was typed', () => {
+  const p = { side: 'long' as const, qty: 10, entry: 100, entry_fee: 1, stop: 95, target: 120, init: { stop: 95, target: 120 } }
+  assert.deepEqual(nextTp(p, 104, false, 2), { price: 112, pct: 50 })
+  assert.deepEqual(nextTp({ ...p, tps: [{ price: 112, pct: 50 }] }, 104, false, 2), { price: 116, pct: 25 }) // past the first, half of the rest
+  assert.deepEqual(nextTp({ ...p, target: null }, 98, false, 2), { price: 105, pct: 50 }) // no target: 1R, never at a loss
+  assert.deepEqual(nextTp({ ...p, side: 'short', stop: 105, target: 80, init: { stop: 105, target: 80 } }, 96, false, 2), { price: 88, pct: 50 })
+  assert.equal(pnlOfTp(p, 50, 112), 59.5) // 5 x 12, less half of the entry fee
+  assert.equal(pnlThrough({ ...p, tps: [{ price: 112, pct: 50 }] }, 120), 159) // 5 x 12 + 5 x 20 - 1
+  assert.equal(pnlThrough({ ...p, qty: 5, qty0: 10, booked: { pnl: 60 } }, 120), 159) // the same trade once that part has filled
+  const num = (s: string) => (Number(s) > 0 ? Number(s) : null)
+  assert.deepEqual(readTps([{ price: '112', pct: '50' }, { price: '', pct: '25' }], num), [{ price: 112, pct: 50 }])
+  assert.equal(readTps([{ price: '112', pct: '100' }], num), null)
 })

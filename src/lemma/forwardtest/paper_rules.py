@@ -107,13 +107,13 @@ def view(s: dict[str, Any], now: datetime | None = None) -> dict[str, Any] | Non
            **{k: rule.get(k) for k in ("planned_pct", "fall_pct", "market", "beta", "less_bills", "note", "luck_passes_pct", "years_alone")}}
     enough = _enough(rule, s["since"], s["days"], s.get("closed") or 0, today)
     out["enough"] = enough
-    if s["state"] == "killed" or (s["max_drawdown_pct"] or 0) >= rule["fall_pct"]:
+    L = bot._read(f"{rule['ledger']}.json", {}, "idx" if s["venue"] == "idx" else "crypto")  # all days: a status holds the last 90
+    if s["state"] == "killed" or L.get("no_money") or (s["max_drawdown_pct"] or 0) >= rule["fall_pct"]:  # no_money: also a fall inside a day
         return out | {"state": "ended", "why": "fall"}
     if any(have < need for have, need in enough.values()):
         for c in checks:
             c["verdict"] = "early" if today >= date.fromisoformat(c["day"]) + SETTLE else None
         return out
-    L = bot._read(f"{rule['ledger']}.json", {}, "idx" if s["venue"] == "idx" else "crypto")  # all days: a status holds the last 90
     days, trades = L.get("days") or s["days"], L.get("trades") or []
     decided = None
     for c in checks:

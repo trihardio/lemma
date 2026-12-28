@@ -22,7 +22,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 BASE = "http://127.0.0.1:8000"
 # seconds a page may wait for its data; the Practice account once took 89.8
-LIMITS = {"/api/meta": 5, "/api/bots/live": 5, "/api/paper-books": 10, "/api/paper": 15, "/api/paper/hand": 15,
+LIMITS = {"/api/meta": 5, "/api/bots/live": 5, "/api/paper-books": 10, "/api/signals?market=crypto": 10, "/api/paper": 15, "/api/paper/hand": 15,
           "/api/forward/brief?period=day": 15, "/api/forward/brief?period=week": 15, "/api/forward-bot": 15, "/api/events": 15}
 SIZES = ((1440, 900), (1000, 640))
 APART = 1.5  # points between Bitcoin's change on Quant and at Binance: they are read at different minutes, a lost day shows more

@@ -248,7 +248,7 @@ def look(L: dict[str, Any], now: float) -> None:
     mark(L, now)
     L["equity"] = L["balance"] + sum(map(worth, L["lots"]))
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - HALT / 100):
+    if bot.closes(L, L["equity"], HALT):
         L["killed"] = now
         for p in list(L["lots"]):  # bought back at the marks, plus the tested half-spread and the fee
             cost = p["qty"] * p["index"] * sum(spread(x["delta"], x["value"] / p["index"]) + min(FEE, CAP * x["value"] / p["index"]) for x in p["legs"])

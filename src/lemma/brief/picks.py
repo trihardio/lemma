@@ -271,6 +271,8 @@ def screened(ctx: Any, i: int, r: pd.DataFrame, strats: list[dict[str, Any]]) ->
             problems.append(f"{len(res['errors'])} {kind} checks could not run (first: {res['errors'][0]})")
         rows: dict[str, dict[str, Any]] = {}
         for row in res["rows"]:
+            if row.get("watch_only"):
+                continue  # a retired strategy's setup is for the Screener only
             if pd.Timestamp(row["bar_time"], unit="s", tz="UTC").tz_convert("Asia/Jakarta").date() != day:
                 stale += 1  # no bar this session (halted, or the source is late): not this session's setup
             else:

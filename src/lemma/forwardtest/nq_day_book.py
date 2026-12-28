@@ -298,7 +298,7 @@ def play(L: dict[str, Any], day: date, get: Callable[[date], dict[str, Session]]
 
     L["equity"] = eq + sum(pnl.values())
     L["peak"], L["last"], L["checked"], L["orders"] = max(L["peak"], L["equity"]), str(day), str(day), []
-    if L["equity"] <= L["peak"] * (1 - BOOK.halt_pct / 100):
+    if bot.closes(L, L["equity"], BOOK.halt_pct):
         L["killed"] = str(day)
     elif kind(after) == "full":
         for m, k in MARKETS.items():

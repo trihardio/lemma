@@ -295,7 +295,7 @@ def play(b: Book, L: dict[str, Any], bars: dict[str, pd.Series], day: str) -> No
     L["peak"], L["last"] = max(L["peak"], L["equity"]), day
     L["days"].append({"day": day, "equity": round(L["equity"], 2), "ret_pct": round(100 * (L["equity"] / before - 1), 4),
                       "names": len(L["positions"]), "invested": round(1 - L["cash"] / L["equity"], 4)})
-    if L["equity"] <= L["peak"] * (1 - b.halt_pct / 100) and not L["killed"]:
+    if bot.closes(L, L["equity"], b.halt_pct) and not L["killed"]:
         L["killed"] = day
 
 

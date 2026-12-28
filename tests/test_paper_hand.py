@@ -174,3 +174,72 @@ def test_the_screener_route_opens_setups_and_queues_limit_plans_in_the_hand_ledg
     state = broker.load(path)
     assert [o["symbol"] for o in state["orders"]] == [SYM] and [p["symbol"] for p in state["positions"]] == ["BINANCE:ETHUSDT"]
     assert not broker.STORE.exists()
+
+
+def test_partial_take_profits_close_a_share_each_and_the_rest_rides_to_the_target(feed):
+    rows, _, path = feed
+    tps = [{"price": 110, "pct": 25}, {"price": 105, "pct": 50}]
+    out = hand.open_now(SYM, "long", 95, 120, at=100, now=T, path=path, tps=tps)
+    qty = out["position"]["qty"]
+    assert [x["price"] for x in out["position"]["tps"]] == [105, 110]  # nearest first
+    rows[SYM] = [(T, 100, 101, 99, 100), (T + 60, 100, 106, 100, 105), (T + 120, 105, 108, 104, 107)]
+    (p,) = broker.snapshot(now=T + 190, path=path)["positions"]
+    assert p["qty"] == pytest.approx(qty / 2) and [x["price"] for x in p["tps"]] == [110]
+    assert [(x["price"], x["t"]) for x in p["parts"]] == [(105, T + 60)]
+    rows[SYM].append((T + 180, 111, 121, 110, 120))  # opens past the second part: it fills at the open, then the target
+    tr = broker.snapshot(now=T + 250, path=path)["trades"][0]
+    assert tr["reason"] == "target" and tr["qty"] == qty and "tps" not in tr
+    assert [x["price"] for x in tr["parts"]] == [105, 111] and tr["parts"][1]["qty"] == pytest.approx(qty / 4)
+    assert tr["pnl"] == pytest.approx(qty * (0.5 * 5 + 0.25 * 11 + 0.25 * 20) - tr["entry_fee"] - tr["exit_fee"])
+
+
+def test_a_short_in_parts_and_a_stop_that_comes_first(feed):
+    rows, _, path = feed
+    hand.open_now(SYM, "short", 105, 80, at=100, now=T, path=path, tps=[{"price": 95, "pct": 50}])
+    rows[SYM] = [(T, 100, 101, 99, 100), (T + 60, 100, 106, 94, 100)]  # one bar touches both: the stop counts
+    tr = broker.snapshot(now=T + 130, path=path)["trades"][0]
+    assert tr["reason"] == "stop" and "parts" not in tr
+
+
+def test_partial_take_profits_are_added_moved_and_taken_off_an_open_trade(feed):
+    rows, _, path = feed
+    p = hand.open_now(SYM, "long", 95, 120, at=100, now=T, path=path)["position"]
+    rows[SYM] = [(T, 100, 101, 99, 100), (T + 60, 100, 101, 99, 100)]
+    move = lambda **k: broker.amend(p["id"], now=T + 130, path=path, **k)  # noqa: E731
+    held = lambda: broker.load(path)["positions"][0]  # noqa: E731
+    move(tps=[{"price": 110, "pct": 50}])
+    assert held()["tps"] == [{"price": 110, "pct": 50}]
+    for bad, why in [([{"price": 99, "pct": 50}], "above"), ([{"price": 125, "pct": 50}], "before the target"),
+                     ([{"price": 105, "pct": 50}, {"price": 110, "pct": 50}], "Leave some"),
+                     ([{"price": 105, "pct": 20}, {"price": 105, "pct": 20}], "make them one")]:
+        with pytest.raises(ValueError, match=why):
+            move(tps=bad)
+    with pytest.raises(ValueError, match="before the target"):
+        move(target=108)  # it would pass the part at 110
+    assert (held()["target"], held()["tps"]) == (120, [{"price": 110, "pct": 50}])  # a refusal changes nothing
+    move(stop=97)
+    assert held()["tps"] == [{"price": 110, "pct": 50}]
+    move(tps=[])
+    assert held()["tps"] == []
+
+
+def test_partial_take_profits_on_idx_are_whole_lots_on_the_tick(feed):
+    _, _, path = feed
+    p = hand.open_now("IDX:BBRI", "long", 3900, 4200, at=4000, now=T, path=path, tps=[{"price": 4103, "pct": 33}])["position"]
+    assert p["tps"] == [{"price": 4100, "pct": 33}] and p["lots"] > 3
+    state = broker.load(path)
+    q = state["positions"][0]
+    broker._take_tps(q, T + 60, 4050, 4150, 4040, broker.costs("IDX:BBRI", "idx"))
+    assert q["parts"][0]["qty"] == p["lots"] * 33 // 100 * 100 and q["lots"] == p["lots"] - p["lots"] * 33 // 100
+    with pytest.raises(ValueError, match="less than one lot"):
+        broker._check_tps([{"price": 4100, "pct": 30}], "idx", "long", 4000, 4200, 200, 200, 100)
+
+
+def test_a_waiting_limit_order_carries_its_parts_into_the_trade(feed):
+    rows, _, path = feed
+    rows[SYM] = [(T, 100, 101, 99, 100)]
+    out = broker.place(SYM, "long", "limit", 94, 110, 98, now=T + 30, path=path, tps=[{"price": 104, "pct": 40}])
+    assert out["order"]["tps"] == [{"price": 104, "pct": 40}]
+    rows[SYM] += [(T + 60, 99, 105, 97, 104), (T + 120, 104, 104.5, 103, 104)]  # on the fill bar no part is taken
+    (p,) = broker.snapshot(now=T + 190, path=path)["positions"]
+    assert p["entry"] == 98 and [x["t"] for x in p["parts"]] == [T + 120] and p["tps"] == []

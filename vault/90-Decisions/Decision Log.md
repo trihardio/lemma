@@ -6465,3 +6465,33 @@ improve on those visualizations because right now they look like terrible".
 - **Dated work:** 1 to 4 January 2027: run `scripts/research/round23/wire_fix_clock.py` again, `wire_small_coin_carry_five.py` (`days`, then `picks`), and the yearly pick of Flow Machine's layers. 19 to 22 March 2027: check that the Nasdaq share accounts booked their dividend. 31 March, 30 June and
   31 December 2027: pass and drop checks; on 31 March end Fix Clock if a USDJPY round trip costs over 1.5 hundredths of a percent on average. 30 June 2027: judge Coin Desk and the US Desk. 31 July 2027: judge the
   weak-earnings warning. January 2028: new yearly settings for US Desk, both Nasdaq share accounts, Fix Clock, Neural Three averaged over six and Small Coin Carry best five (that one stops looking after its prices from 1 January 2028 until the pick is made).
+
+## D-253 · A paper account that hits its stop trades on, marked "no real money", and no account is cut yet (2026-12-25)
+- **Asked (Rassam, 2026-12-25):** "answer the two questions urself", about the two that round 23 left open (D-252).
+- **Stops: yes, it trades on.** A fall past its limit ends an account for real money, and its card says so for good, also after a recovery. On paper it goes on, so what follows can be seen. It closes only 90% under its top.
+  Why: 27 of 68 accounts have a stop that would close a sound account in more than one year of ten, Lean OKX in 62% of the years in which it earns its plan. No account was at its stop on that day; the worst fall was 1.6%.
+  The limits themselves did not change. One shared function decides, `bot.closes`; to go back, set `CLOSE_FALL` in `src/lemma/forwardtest/bot.py` to 0. The check of Flow Book and Trend Book after a set number of days still closes them.
+- **The list: no cut now.** Many of the 78 accounts make nearly the same bet: 64 of them behave like about 19. Keeping one for each bet made 2.6 points a year more in the test (0.0 to 5.1), but that is about where money goes, and
+  The Whole Plan already uses only six. Twins cost nothing on paper and show which version is better.
+- **Dated work:** 31 March 2027, with the first pass and drop check: keep the best account of each bet, by test and paper together, and stop its twins. The list is in `scripts/research/round23/one_account/report.md`.
+
+## D-254 · Every strategy written in code gives its signals in the Screener and on the chart (2026-12-25)
+- **Asked (Rassam, 2026-12-25):** "all of the strategies and everything else written in code, i want that to show on the chart strategies and give signals in the screener".
+- **What a signal is:** what the account itself does: a side it holds, or an order it has written down, with its reason. These accounts trade whole baskets by the clock, so there is no entry, stop and target for one chart as in the scan.
+- **Screener popup, Signals:** for IDX, crypto, US and other markets, one row a symbol with how many strategies are long and short, what is new today and what comes next. A row opens to the strategies behind it.
+- **Chart:** a button in the legend counts the strategies on the open symbol; the side panel (Evidence) lists them, and arrows mark each change. Pressing one strategy shows only its arrows.
+- **The record began on 2026-12-25.** Older arrows exist only where an account kept a date, because most accounts save their holdings and not their history.
+- **Retired chart rules** now run in the IDX and US scans too, as in crypto: watch only, letter D at best, ranked after the live rows, never an alert, never for a bot, not in the IDX Brief. An old version of a live rule stays out. IDX swing: three; US swing: two.
+- **Context only:** no bot reads the signals. Many strategies share an idea (64 accounts are about 19 bets, D-253), so ten longs are not ten reasons.
+
+## D-255 · Partial take-profits on paper trades made by hand (2026-12-26)
+- **Asked (Rassam, 2026-12-26):** "make me be able to create partial TPs for the paper trading".
+- **What it does:** up to five parts, each a price and a share of the whole trade. Set them on the order ticket or on an open trade in the Paper panel, or press + on the position's line on the chart and drag. Bots' open trades take them too.
+- **Rules:** every part lies between the price and the target, and something always stays open for the target or the stop. On the same bar the stop counts first. IDX parts are whole lots on a valid tick. Fees are charged on each part, and it all stays one trade with one result.
+- **Why no share is suggested as better:** the tests in this project mostly found that closing early lowers the return (D-119, "Profit Taking and Exit Types").
+
+## D-256 · A drawing tool snaps before the first point, and remembers its last preset (2026-12-26)
+- **Asked (Rassam, 2026-12-26):** "when wanting to draw (the drawing havent been placed yet) and pressing the command/ctlr button i want it to snap", and "i also want to remember the last preset i set for a drawing".
+- **Snap:** holding ⌘ (Ctrl on Windows) with a tool chosen puts the crosshair on the price it will snap to, also when the mouse stands still. Freehand tools and the range tool never snap.
+- **Preset:** the preset picked or saved last for a tool is used for its next drawing, with its label text. "Apply defaults" forgets it, Cancel in the settings brings the old one back, and a copied drawing keeps its own look.
+- **Kept on this computer only**, in the browser store `terminal.drawlast.v1`, like the other chart settings.

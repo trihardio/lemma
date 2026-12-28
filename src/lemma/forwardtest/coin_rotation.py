@@ -38,7 +38,7 @@ from lemma.screener.crypto import _get
 
 log = logging.getLogger(__name__)
 PICKS = json.loads((bot.ROOT / "config/round19/coin_rotation.json").read_text(encoding="utf-8"))
-# HALT: percent under the peak where the account closes for good, 1.25 x the reviewer's rebuilt worst fall. Frozen 2026-12-22.
+# HALT: percent under the peak where the account ends for real money (bot.closes), 1.25 x the reviewer's rebuilt worst fall. Frozen 2026-12-22.
 ROTATION = {"file": "coin_rotation.json", "rule": "crypto-coin-rotation", "halt": 56.0,
             "tested": {"sharpe": 1.34, "year_pct": 60.0, "max_drawdown_pct": 45.1, "window": "2020-01 to 2026-12"}}
 JOINT = {"file": "coin_rotation_trend.json", "rule": "crypto-coin-rotation-trend", "halt": 61.0,
@@ -249,7 +249,7 @@ def rebalance(L: dict[str, Any], w: pd.Series, px: dict[str, float], stamps: dic
     before = L["equity"]
     got = fb.settle(L, px, stamps, now) if L["positions"] else {"price": 0.0, "funding": 0.0}
     L["peak"] = max(L["peak"], L["equity"])
-    if L["equity"] <= L["peak"] * (1 - halt / 100):
+    if bot.closes(L, L["equity"], halt):
         L["killed"], w = now, w.iloc[:0]
     cost = trade_to(L, w, px, live)
     held = pd.Series({s: p["weight"] for s, p in L["positions"].items()}, dtype=float)

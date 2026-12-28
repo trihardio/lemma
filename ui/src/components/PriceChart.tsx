@@ -39,7 +39,7 @@ import { PaperLayer } from '../chart/paperlayer'
 import { chartHandle, candleKey, getUi, joinBars, loadCandles, loadOlder, setUi, slideBars, toast, useUi, venueOf } from '../chart/state'
 import { fmtDate, fmtNum, fmtSigned, marketOf, priceDecimals, tickerOf } from '../lib/format'
 import { useLiveBar } from '../lib/livefeed'
-import { sidesText, signalMarks } from '../lib/signals'
+import { readText, signalMarks } from '../lib/signals'
 import { getState, planFor, useStore } from '../lib/store'
 import { BOOK_KEY } from '../tester/groups'
 import { Notice, usePresence } from './ui'
@@ -790,7 +790,6 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
   const signalsOn = prefs.use((p) => p.signals)
   const pickedStrategy = useStore((s) => s.strategy)
   const onlyRule = pickedStrategy?.startsWith(BOOK_KEY) && signals?.accounts[pickedStrategy.slice(BOOK_KEY.length)] ? pickedStrategy.slice(BOOK_KEY.length) : null
-  const held = (side: string) => signals?.now.filter((s) => s.side === side).length ?? 0
 
   // ── the shown backtest's trades as markers ──
   const evidence = useUi((u) => u.evidence)
@@ -864,7 +863,7 @@ function PriceChartImpl({ meta, symbol, tf }: { meta: Meta; symbol: string; tf: 
           ]}>
           {!!signals?.now.length && (
             <button type="button" className="pc-toggle" onClick={() => togglePanel('evidence')} title="Strategies written in code that hold this symbol or trade it next, on paper">
-              Strategies: {sidesText({ long: held('long'), short: held('short'), hedged: held('hedged') }).toLowerCase()}
+              Strategies: {readText(signals)}
             </button>
           )}
           {tradesHere && (

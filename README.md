@@ -79,7 +79,7 @@ The red bar at the top of the app takes you to each screen.
 | **Today** | What matters right now, and where to look next |
 | **Watchlist** | The stocks and coins you follow, with prices and a small chart |
 | **Chart** | A full price chart you can draw on, with alerts and replay |
-| **Screener** | A list of every stock and coin that you can sort and search, and a scan for trades that match tested rules |
+| **Screener** | A list of every stock and coin that you can sort and search, and a scan for trades that match tested rules. A small line at the top of the app tells you about a new one; the gear in the bell's list turns it off |
 | **World** | A map of which countries' markets are up or down, and a calendar of announcements |
 | **Brief** | A daily read on Indonesia, crypto and commodities, the week ahead, and price ranges from 1 day to 3 years for markets, stocks and coins |
 | **News** | Headlines for each market, with the important ones marked |

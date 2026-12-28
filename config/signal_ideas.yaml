@@ -1,0 +1,307 @@
+# The ideas behind the paper accounts, for the Signals of the Screener (src/lemma/forwardtest/signals.py, D-257).
+# Accounts that make nearly the same bet are one idea and get one vote, given by its accounts of letter A only (D-258; groups: scripts/research/round23/one_account/menu.csv).
+#   hold    intraday (minutes to two days) or swing (days to weeks): the Screener list it shows in
+#   long    why it buys. Missing: what it buys is only a hedge, so it gets no vote
+#   short   why it sells short. Missing: the same
+#   exit    when it gets out
+#   family  ideas that pick from the same market in a like way; "Strong" needs two families. Missing: a family of its own
+#   copies  true: the account only adds up other accounts, so it never votes
+# Every account in config/paper_books.yaml is in exactly one idea (tests/test_signals.py).
+flow:
+  name: Buying and funding
+  hold: swing
+  family: coin-rank
+  long: Buyers are strong here and holding it is cheap.
+  short: Buyers are weak here and too many already pay to hold it.
+  exit: when its daily rank drops
+  rules: [crypto-flow-book-v2, crypto-flow-book-v2-ban, crypto-flow-machine]
+lean:
+  name: Big traders against the crowd
+  hold: swing
+  family: who-holds
+  long: The biggest traders lean long while the crowd does not.
+  short: The biggest traders lean short while the crowd is long.
+  exit: when the big traders stop leaning, checked daily
+  rules: [crypto-big-money-lean, crypto-big-money-lean-ban, crypto-lean-okx, crypto-lean-all-exchanges]
+crowd-out:
+  name: Crowd forced out
+  hold: swing
+  family: who-holds
+  long: Small traders betting on a fall were just forced out.
+  short: Small traders who bought were just forced out.
+  exit: after 14 days
+  rules: [crypto-gate-crowd-book]
+coin-pick:
+  name: Ten best, ten worst
+  hold: swing
+  family: coin-rank
+  long: One of the ten best of 200 coins on buying, cost and crowding.
+  short: One of the ten worst of 200 coins on buying, cost and crowding.
+  exit: within a week
+  rules: [crypto-coin-pick-book]
+winner:
+  name: Likely to jump
+  hold: swing
+  family: coin-rank
+  long: A learned model ranks it among the smaller coins most likely to jump.
+  exit: when the model drops it, checked daily
+  rules: [crypto-winner-picker, crypto-winner-picker-ban]
+ml:
+  name: Learned model
+  hold: swing
+  family: coin-rank
+  long: A model of 58 market facts ranks it high.
+  short: A model of 58 market facts ranks it low.
+  exit: when its daily rank changes
+  rules: [crypto-ml-book]
+miner:
+  name: Vote of 2,400 rules
+  hold: swing
+  family: coin-rank
+  long: Most of 2,400 computer-made rules vote to buy it.
+  short: Most of 2,400 computer-made rules vote to sell it.
+  exit: when the vote turns, checked daily
+  rules: [crypto-miner-all]
+rotation:
+  name: Strongest coins
+  hold: swing
+  long: It is among the strongest coins or in a clear uptrend.
+  exit: when its strength fades or bitcoin turns weak
+  rules: [crypto-coin-rotation, crypto-coin-rotation-trend]
+calm:
+  name: Calm coins in a bull market
+  hold: swing
+  long: One of the calmest coins while bitcoin is in a long uptrend.
+  short: One of the wildest coins while bitcoin is in a long uptrend.
+  exit: after 28 days
+  rules: [crypto-calm-bulls]
+listing-short:
+  name: New coins sink
+  hold: swing
+  short: A newly listed coin after weak days.
+  exit: when it is 45 days old at the latest
+  rules: [crypto-listing-short-2]
+failed-bounce:
+  name: Failed bounce
+  hold: swing
+  short: A bounce inside its downtrend is fading.
+  exit: at its stop or its closing time
+  rules: [crypto-failed-bounce-short]
+unlock:
+  name: New supply coming
+  hold: swing
+  short: Its unlocked supply will jump more than 20% within a month.
+  exit: when the unlock lands
+  rules: [crypto-unlock-jump-short]
+venue-fade:
+  name: After a new listing
+  hold: swing
+  short: It just listed on Upbit, Bithumb or Coinbase, and such jumps tend to fade.
+  exit: at its stop or on its last day
+  rules: [crypto-venue-fade, crypto-venue-fade-all]
+team-exit:
+  name: Team is selling
+  hold: swing
+  short: Its team, a fund or a market maker sent coins to an exchange.
+  exit: on its last day
+  rules: [crypto-team-fund-exit]
+reopen:
+  name: Token swap finished
+  hold: swing
+  short: An exchange finished its token swap or network move.
+  exit: after one or two weeks
+  rules: [crypto-reopen-fade]
+prize:
+  name: Trading contest ends
+  hold: swing
+  short: Prize hunters leave around the start and end of a trading contest.
+  exit: when the contest window closes
+  rules: [crypto-prize-fade]
+kickoff:
+  name: Match day
+  hold: intraday
+  short: Fans bought before kick-off and tend to leave after it.
+  exit: after the match
+  rules: [crypto-kickoff-short]
+upgrade:
+  name: Network upgrade
+  hold: intraday
+  short: Its network upgrade is here and the good news is in the price.
+  exit: at its closing time
+  rules: [crypto-upgrade-fade]
+crash-net:
+  name: Crash catcher
+  hold: intraday
+  long: It crashed into a buy order far under the price.
+  exit: 1 to 24 hours later
+  rules: [crypto-crash-net, crypto-crash-net-all]
+cascade:
+  name: Rebound after a crash
+  hold: intraday
+  long: The whole market dropped 9% or more in 4 hours.
+  exit: after 24 hours
+  rules: [crypto-cascade-rebound]
+weekend:
+  name: Weekend move snaps back
+  hold: intraday
+  long: It fell at the weekend while its real market was shut.
+  short: It rose at the weekend while its real market was shut.
+  exit: around Monday's open of the real market
+  rules: [crypto-weekend-snapback, crypto-weekend-snapback-exits, crypto-weekend-snapback-late]
+carry:
+  name: Collects the holding fee
+  hold: swing
+  exit: when the fee shrinks
+  rules: [crypto-small-coin-carry, crypto-small-coin-carry-five]
+options:
+  name: Option prices
+  hold: swing
+  exit: when the options run out
+  rules: [crypto-vol-regime-options, crypto-as-one-seller]
+vault:
+  name: Market-making vault
+  hold: swing
+  exit: never by itself
+  rules: [crypto-hlp-vault]
+winners-read:
+  name: Winners people read about
+  hold: swing
+  long: The price is winning and more people read about it on Wikipedia.
+  exit: when it leaves the list
+  rules: [watched-winners]
+neural:
+  name: Neural ranking
+  hold: swing
+  family: idx-picks
+  long: Small neural networks rank it among the best IDX stocks.
+  exit: when its rank drops
+  rules: [idx-neural-rank, idx-neural-three, idx-neural-six]
+votes:
+  name: Vote of sixty rules
+  hold: swing
+  family: idx-picks
+  long: Sixty simple stock-picking rules give it the most votes.
+  exit: when it loses the votes
+  rules: [idx-vote-book, idx-vote-early, idx-vote-book-band]
+leaders:
+  name: Near its one-year high
+  hold: swing
+  family: idx-picks
+  long: One of the strongest stocks near its high while enough of the market rises.
+  exit: when it weakens or the market does
+  rules: [idx-52w-leaders, idx-leaders-five]
+idx-trend:
+  name: Steady uptrend
+  hold: swing
+  family: idx-picks
+  long: It rises steadily while more than half of liquid stocks rise.
+  exit: when the trend or the market breaks
+  rules: [idx-trend-state]
+idx-pool:
+  name: Best of eleven chart rules
+  hold: swing
+  family: idx-picks
+  long: Older chart rules fired here and it ranks best among them.
+  exit: when its own rule says so
+  rules: [idx-rescue-pool]
+idx-recovery:
+  name: First to a new high
+  hold: swing
+  family: idx-picks
+  long: The Jakarta market turned up and this stock reached a new high first.
+  exit: when the recovery trade ends
+  rules: [idx-recovery-all]
+idx-event:
+  name: Company event
+  hold: swing
+  long: The exchange published an event that tends to lift the stock.
+  exit: after the event window
+  rules: [idx-event-book]
+quarter:
+  name: Foreign banks adding
+  hold: swing
+  long: It is rising and foreign custodian banks have been adding.
+  exit: at the end of the quarter
+  rules: [idx-quarter-opener]
+idx-all:
+  name: Nine IDX strategies together
+  hold: swing
+  copies: true
+  exit: when the strategies behind it leave
+  rules: [idx-nine-do-not-hold, idx-nine-books]
+filings:
+  name: Strong company report
+  hold: swing
+  long: It just filed a report a model ranks among the best.
+  exit: after about a month
+  rules: [us-filing-drift, us-filing-drift-fast, us-filing-drift-fast-hedged, us-filing-drift-fresh-hedged, us-desk]
+insiders:
+  name: Insiders bought
+  hold: swing
+  long: Its own insiders bought shares, and the learned score is high.
+  exit: after its holding time
+  rules: [us-insider-scorecard]
+lockup:
+  name: Insiders may sell soon
+  hold: swing
+  short: It listed recently and insiders may sell within days.
+  exit: after the lock-up ends
+  rules: [us-lockup-fade]
+discount:
+  name: Fund under its value
+  hold: swing
+  long: The fund trades unusually far below the value of what it holds.
+  exit: when the discount closes
+  rules: [us-discount-snapback, us-winter-shield, us-snapback-shield]
+engine:
+  name: Strongest leveraged funds
+  hold: swing
+  long: It is among the strongest leveraged funds, or tech has dipped.
+  exit: when its strength fades
+  rules: [us-leveraged-engine-a, us-leveraged-engine-b]
+crowd-clock:
+  name: Small investors left
+  hold: swing
+  long: Small investors pulled money out of leveraged index funds.
+  exit: when they pour money back in
+  rules: [crowd-clock]
+auction:
+  name: Treasury auction
+  hold: swing
+  long: The big Treasury auction is over, or the month is ending.
+  short: A big Treasury auction is days away.
+  exit: around the auction date
+  rules: [us-auction-clock]
+nasdaq-day:
+  name: Nasdaq day move
+  hold: intraday
+  long: It moved strongly up from the open, or is due an overnight bounce.
+  short: It moved strongly down from the open.
+  exit: at the close, or the next morning
+  rules: [us-nasdaq-day-book, us-nasdaq-day-half, us-nasdaq-day-shares]
+pump-echo:
+  name: Petrol price bet
+  hold: intraday
+  long: Bettors lean too low after yesterday's move.
+  short: Bettors lean too high after yesterday's move.
+  exit: when tomorrow's price is published
+  rules: [us-pump-echo]
+taiwan:
+  name: Monthly sales jumped
+  hold: swing
+  long: Its monthly sales just jumped.
+  exit: at the next monthly check
+  rules: [tw-sales-main, tw-sales-tpex, tw-sales-publication]
+fix:
+  name: Currency price-setting time
+  hold: intraday
+  long: Buyers are due before the daily price is set.
+  short: Buyers are done once the daily price is set.
+  exit: minutes to hours later
+  rules: [fx-fix-clock]
+together:
+  name: Accounts added together
+  hold: swing
+  copies: true
+  exit: when the strategies behind it leave
+  rules: [crypto-shared-coin-account, crypto-coin-desk, whole-plan]

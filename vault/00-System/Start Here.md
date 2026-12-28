@@ -15,20 +15,23 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 
 # Last handoff
 
-## 2026-12-28, 15:00 (tab "Screener picks loading visuals")
-**Nothing is half done.** Rassam gave the word "release" with "saveall", so this entry ships with the work below and with D-253 and D-254 of the tab "Work week brief written pieces".
-- **Done (D-255):** partial take-profits on paper trades: `_check_tps` and `_take_tps` in `src/lemma/forwardtest/broker.py`, the ticket and open trades in `ui/src/components/PaperPanel.tsx`, the lines in `ui/src/chart/PaperLines.tsx`.
-- **Done (D-256):** ⌘ or Ctrl snaps before a drawing is placed, and each tool remembers its last preset.
-**Good to know:** if every Yahoo price fails with "unable to open database file", the folder `Library/Caches/py-yfinance` was removed while the app ran. `make api-reload` makes it again (seen on 28 December).
-**Not checked:** a partial take-profit filling on a live price (only on made-up bars), the order of the price tags on screen when two levels are close, the installed desktop app and Windows.
+## 2026-12-28, 23:30 (tab "Signals tab and setup scanner")
+**One thing is open, the scan popup's Chart rules part (below).** Rassam gave the word "release" with "saveall", so this entry ships with the work below.
+- **Done (D-257):** signals say why, when they leave and how strong they are; the strategies of rounds 19 to 23 open first in the swing and intraday scan; a small line drops from the top of the screen for a new signal. The 46 ideas behind the 78 accounts are in `config/signal_ideas.yaml`, the counting in `src/lemma/forwardtest/signals.py`, the line in `ui/src/components/Pops.tsx`.
+- **Done (D-258):** only ideas with a letter A account vote on strength.
+- **Tested, no gain:** Strong coins beat Weak ones by 0.19% over 7 days (t 0.65), and an account that trades only where ideas agree earns no more than Coin Desk. [[2026-12-28 Do Strong signals earn more]].
+- **Done (D-259):** no new letter A idea for IDX. The second one exists and waits in cash: Neural Rank Book buys when more than 40% of stocks are over their 50-day average. The pop-up is smaller.
+- **Open:** the scan popup scrolls as one page now (D-259), but its Chart rules part is shorter than the popup, so its heading stops about 320 px below the top and never fills the window, which Rassam wants. The tab "Scan for setups scroll position persistence" fixes that and keeps the scroll place when the popup opens again.
+**Good to know:** a new paper account needs a line in `config/signal_ideas.yaml`, or a test fails. In a style file use `transform` alone, never beside `translate`: the build merges the two (a guard test refuses it).
+**Not checked:** a pop-up from a real new signal (only simulated ones were seen in the running app), the installed desktop app and Windows.
 **Running:** nothing from this tab.
-**Waits for Rassam:** nothing.
+**Waits for Rassam:** should idle rupiah in the IDX paper accounts earn interest? Recovery Leaders would then probably be an A, for the interest and not for better picks.
 
 **Earlier handoffs, in `vault/00-System/Handoff.md`; read the one your task continues:**
+- 2026-12-28, 15:00 (tab "Screener picks loading visuals")
 - 2026-12-25, 22:00 (tab "Work week brief written pieces")
 - 2026-12-25, 20:50 (tab "Round 23 3 p.m. deadline")
 - 2026-12-25, 07:20 (tab "Rounds 20-22 results and improvements")
-- 2026-12-25, 07:30 (tab "Work week brief written pieces")
 
 # Open work (Dev Board)
 
@@ -62,8 +65,11 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - **retired** (22)
 - **notes marked forward-testing or live** (3): Crypto Flow Book, Crypto Forced-Flow Book, Crypto Trend Majors
 
-# Every decision, newest first (255)
+# Every decision, newest first (258)
 
+- D-259 No new letter A idea for IDX; a smaller pop-up; the scan popup scrolls as one page
+- D-258 Only grade A ideas vote on how strong a signal is
+- D-257 Signals say why and how strong, show in the swing and intraday scans, and drop from the …
 - D-256 A drawing tool snaps before the first point, and remembers its last preset
 - D-255 Partial take-profits on paper trades made by hand
 - D-254 Every strategy written in code gives its signals in the Screener and on the chart
@@ -122,8 +128,8 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - D-201 Aurora background on the hub
 - D-200 Graphify MCP connected: a hosted code graph of the GitHub repos, for interactive sessions …
 - D-199 React Bits registry and the shadcn MCP server for the UI
-- D-198 LIT NQ goes on paper as an unpassed forward test, judged each evening from LSE Data
-- D-197 LIT AMD inducement tested on NQ, forex and crypto: nothing passes; calls taken while …
+- D-198 LIT NQ goes on paper as an unpassed forward test, judged …
+- D-197 LIT AMD inducement tested on NQ, forex and crypto: nothing …
 - D-196 Calls taken while Rassam slept, round 15
 - D-195 Round 15: no new crypto low-timeframe rule passes; the …
 - D-194 The crypto scan drops stablecoins, gold tokens, ratio …

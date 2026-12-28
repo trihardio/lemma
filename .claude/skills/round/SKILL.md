@@ -33,7 +33,7 @@ A round looks for strategies that earn after costs, across many labs at once. `C
 9. **Paper:** wire survivors when he asked for it in this round, each on its own account as in round 19's `WIRING.md`. Otherwise
    end the report by asking. Committing and pushing still need his "release".
 10. **Show it in the app.** A round is not finished until everything new is on screen (Rassam, 2026-12-23). Put a graded
-    `strategies/*.yaml` file or a `config/paper_books.yaml` entry behind each new strategy, grade what has no grade, and run
+    `strategies/*.yaml` file or a `config/paper_books.yaml` entry behind each new strategy, a line in `config/signal_ideas.yaml` for each new account (D-257), grade what has no grade, and run
     `tests/test_books.py` (it fails when a `forwardtest/round<N>.py` strategy has no entry). Then, every time and without
     asking, run `.venv/bin/python scripts/heavy.py make ui-build` and `make api-reload`, and look at the Strategy Tester in the running
     app before reporting. If another tab has unfinished edits in `ui/` or `src/`, agree with it who builds, and see it through.

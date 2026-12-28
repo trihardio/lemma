@@ -145,6 +145,7 @@ def _stock(symbol: str) -> dict[str, Any]:
                       "high_52w": _num(info.get("fiftyTwoWeekHigh")), "low_52w": _num(info.get("fiftyTwoWeekLow")),
                       "beta": _num(info.get("beta"))},
             "eps": eps,
+            "logo": _site_logo(site),
             "links": _stock_links(prefix, symbol.partition(":")[2], site),
             "sources": ["Yahoo Finance via yfinance"],
         }
@@ -165,6 +166,20 @@ def _floor(symbol: str) -> dict[str, Any] | None:
     try:
         return _ttl(("floor", symbol), STOCK_TTL, fetch)
     except Exception:  # noqa: BLE001 - one block; the panel stands without it
+        return None
+
+
+def _site_logo(site: str | None) -> str | None:
+    """The icon of a company's own website, from Google's free icon service, which sees the site's name and nothing else. Asked for here first:
+    for a site it does not know it answers 404 with a grey globe, and a browser would draw the globe."""
+    host = urllib.parse.urlsplit(site or "").hostname
+    if not host:
+        return None
+    url = f"https://www.google.com/s2/favicons?domain={urllib.parse.quote(host)}&sz=64"
+    try:
+        with urllib.request.urlopen(url, timeout=4) as r:
+            return url if r.status == 200 else None
+    except OSError:  # HTTPError and a timeout are OSErrors: the letter is shown
         return None
 
 

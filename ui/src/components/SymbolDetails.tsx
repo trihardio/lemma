@@ -15,6 +15,7 @@ import { setState } from '../lib/store'
 import { EpsChart, Gauge, PerfTiles, SeasonalChart } from './DetailsCharts'
 import { DoNotHold } from './DoNotHold'
 import { PriceFloor } from './PriceFloor'
+import { Logo } from './Logo'
 import { Collapse, Skeleton, usePresence } from './ui'
 import './symbol-details.css'
 
@@ -33,15 +34,6 @@ const writeNote = (symbol: string, text: string) => {
 
 /** TradingView's own symbol for a link: US stocks are written bare, the rest as they are. */
 const tvSymbol = (s: string) => (s.startsWith('US:') ? s.slice(3) : s)
-
-function Logo({ symbol, url }: { symbol: string; url: string | null }) {
-  const [bad, setBad] = useState(false)
-  useEffect(() => setBad(false), [url])
-  const t = tickerOf(symbol)
-  if (url && !bad) return <img className="sd-logo" src={url} alt="" referrerPolicy="no-referrer" onError={() => setBad(true)} />
-  const hue = [...t].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7)
-  return <span className="sd-logo" style={{ background: `hsl(${hue} 42% 34%)` }} aria-hidden="true">{t.replace(/^\d+/, '').charAt(0)}</span>
-}
 
 /** A button with a dropdown under it; closes on an outside press or Esc. */
 function Dropdown({ label, icon, children, active }: { label: string; icon: ReactNode; children: (close: () => void) => ReactNode; active?: boolean }) {

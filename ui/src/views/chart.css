@@ -405,3 +405,4 @@
 .pl[data-hot] .pl-hot:not(.pl-ring), .pl-row:has(:focus-visible) .pl-hot:not(.pl-ring) { pointer-events: auto; }
 .pl[data-hot] .pl-main > .pl-pill { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
 .pc[data-tool]:not([data-tool='cursor']) .pl * { pointer-events: none !important; } /* a drawing tool draws through them */
+.sys-why { list-style: none; margin: 0; padding: 0 var(--s4) var(--s2); display: grid; gap: 4px; font-size: var(--text-sm); }

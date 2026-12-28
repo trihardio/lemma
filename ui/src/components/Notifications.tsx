@@ -1,14 +1,17 @@
 // The bell at the top left: setups the Setup Watch found in the background (GET /api/watch, src/lemma/screener/
 // watch.py) and the price alerts that fired (chart/AlertDialog.tsx, local). A setup opens the Screener's scan popup on
 // its row, where the chart button draws it. The gear sets what is alerted. Polled once a minute, no AI. Paper only.
-import { AlarmClock, Bell, Crosshair, Settings2 } from 'lucide-react'
+import { AlarmClock, Bell, Crosshair, Radio, Settings2 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { api, useQuery, type SetupNote, type WatchFeed, type WatchSettings } from '../api'
+import { api, useQuery, type SetupNote, type SignalNote, type WatchFeed, type WatchSettings } from '../api'
 import { alerts, markAlertsSeen, openAlertsPanel } from '../chart/AlertDialog'
 import { condText } from '../chart/alerts'
 import { ago, fmtPrice, tickerOf } from '../lib/format'
+import { votesText } from '../lib/signals'
 import { setState } from '../lib/store'
 import { bigMode, setBigMode, tryBigMoment } from './BigMoment'
+import { openNote, tryPop } from './Pops'
+import { Strength } from './Strength'
 import { Collapse, Info, Segmented } from './ui'
 import { Splitter } from './Splitter'
 import '../tester/tester.css' // .ts-grade
@@ -21,12 +24,14 @@ const SCAN_LABEL: Record<string, string> = {
   'us:swing': 'US swing', 'us:intraday': 'US intraday',
 }
 const BIG = { 'Pop-up and ding': 'ding', 'Pop-up only': 'silent', Off: 'off' } as const
+const SIGNALS = { All: 'Medium', 'Strong only': 'Strong', Off: 'off' } as const
 const ON = { 'Fired only': true, 'Fired + setting up': false }
 
-function desktop(n: SetupNote) {
+function desktop(n: SetupNote | SignalNote) {
   try {
     if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(`Setup · ${tickerOf(n.symbol)} ${n.side}`, { body: `${n.strategy} · trade ${n.grade} · ${n.fired ? 'fired' : 'setting up'}`, tag: n.id })
+      if (n.type === 'signal') new Notification(`${n.ticker} ${n.side}, ${n.level.toLowerCase()}`, { body: n.text ?? '', tag: n.id })
+      else new Notification(`Setup · ${tickerOf(n.symbol)} ${n.side}`, { body: `${n.strategy} · trade ${n.grade} · ${n.fired ? 'fired' : 'setting up'}`, tag: n.id })
     }
   } catch { /* no desktop notifications in this shell: the badge still shows it */ }
 }
@@ -57,6 +62,11 @@ function Settings({ feed, onSaved }: { feed: WatchFeed; onSaved: () => void }) {
               </label>
             )
           })}
+        </div>
+        <div className="nt-field"><span>New strategy signals<Info label="Which signals ring">All: coins where two or more grade A ideas agree, and any new grade A signal on a stock.</Info></span>
+          <Segmented options={Object.keys(SIGNALS)} value={Object.keys(SIGNALS).find((k) => SIGNALS[k as keyof typeof SIGNALS] === s.signals) ?? 'Off'} label="New strategy signals"
+            onChange={(k) => save({ signals: SIGNALS[k as keyof typeof SIGNALS] })} />
+          <button type="button" className="btn btn-quiet btn-sm" onClick={tryPop}>Try it</button>
         </div>
         <div className="nt-field"><span>Lowest trade grade</span>
           <Segmented options={['A', 'B', 'C', 'D']} value={s.min_grade} onChange={(g) => save({ min_grade: g as WatchSettings['min_grade'] })} label="Lowest trade grade" />
@@ -173,7 +183,18 @@ export function Notifications() {
               </button>
             </li>
           ))}
-          {items.map((n) => (
+          {items.map((n) => n.type === 'signal' ? (
+            <li key={n.id}>
+              <button type="button" data-fresh={!n.read || undefined} onClick={() => { close(); openNote(n); q.refresh() }}>
+                <Radio size={15} strokeWidth={1.6} aria-hidden="true" />
+                <span className="nt-text">
+                  <span className="nt-line"><b className="num">{n.ticker}</b><Strength level={n.level} side={n.side} /></span>
+                  <span className="nt-sub mute">{votesText(n)}. {n.text}</span>
+                </span>
+                <span className="mute num">{ago(n.time, now)}</span>
+              </button>
+            </li>
+          ) : (
             <li key={n.id}>
               <button type="button" data-fresh={!n.read || undefined} onClick={() => openSetup(n)}>
                 <Crosshair size={15} strokeWidth={1.6} aria-hidden="true" />

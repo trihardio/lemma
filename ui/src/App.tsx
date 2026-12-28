@@ -11,6 +11,7 @@ import { TickerTape } from './components/TickerTape'
 import { BreakingNews } from './components/BreakingNews'
 import { BigMoment } from './components/BigMoment'
 import { Notifications } from './components/Notifications'
+import { Pops } from './components/Pops'
 import { UpNext } from './components/UpNext'
 import { SymbolSearch } from './components/SymbolSearch'
 import { Tour } from './tour/Tour'
@@ -263,6 +264,7 @@ export default function App() {
       <Beside view={view}><SymbolSearch meta={m} /></Beside>
       <Beside view={view}><ScanPopup meta={m} /></Beside>
       <Beside view={view}><BigMoment /></Beside>
+      <Beside view={view}><Pops /></Beside>
       <Beside view={view}><ShortcutSheet /></Beside>
       <GlobalKeys meta={m} />
       <Beside view={view}><Tour /></Beside>

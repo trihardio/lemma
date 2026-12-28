@@ -1,9 +1,14 @@
 // The words and chart marks of the signals of strategies written in code (GET /api/signals, src/lemma/forwardtest/signals.py).
-import type { Signal, SignalChange, SignalRow } from '../api'
+import type { Signal, SignalChange, SignalRead, SignalReason } from '../api'
 
-/** "17 long, 3 short": how many strategies stand on each side of a symbol. */
-export const sidesText = (r: Pick<SignalRow, 'long' | 'short' | 'hedged'>): string =>
-  [r.long && `${r.long} long`, r.short && `${r.short} short`, r.hedged && `${r.hedged} hedged`].filter(Boolean).join(', ') || 'Not held yet'
+/** "long, strong": the one-line reading for the chart. */
+export const readText = (r: Pick<SignalRead, 'side' | 'level'>): string => (!r.level ? 'no view' : r.side ? `${r.side}, ${r.level.toLowerCase()}` : 'split')
+
+/** "Buying and funding, Crowd forced out, 2 more": the ideas on the winning side, by name; a lone idea says its reason. */
+export const whyText = (r: Pick<SignalRead, 'side' | 'reasons'>): string => {
+  const votes = r.reasons.filter((x) => x.role === 'view' && (!r.side || x.side === r.side))
+  return votes.length === 1 ? votes[0].text ?? votes[0].name : votes.slice(0, 3).map((x) => x.name).join(', ') + (votes.length > 3 ? `, ${votes.length - 3} more` : '')
+}
 
 /** "2.0% of its money"; a sliver is not called zero. */
 export const shareText = (w: number): string => `${w < 0.001 ? 'under 0.1' : (w * 100).toFixed(1)}% of its money`
@@ -32,4 +37,14 @@ export function signalMarks(changes: SignalChange[], rule: string | null, at: (t
     else out.set(`${t}${side}`, { t, side, n: 1 })
   }
   return [...out.values()].sort((a, b) => a.t - b.t)
+}
+
+/** "3 ideas agree, 1 against". */
+export const votesText = (r: Pick<SignalRead, 'for' | 'against'>): string =>
+  `${r.for} ${r.for === 1 ? 'idea' : 'ideas agree'}${r.against ? `, ${r.against} against` : ''}`
+
+/** Why an idea that is on the symbol has no vote. */
+export const NO_VOTE: Record<Exclude<SignalReason['role'], 'view'>, string> = {
+  low: 'Not grade A, so no vote.', split: 'Its own versions disagree.', hedge: 'Only a hedge, not a view on the price.', copy: 'Adds up the other strategies.',
+  waiting: 'Waits for a crash, far below the price.', leaving: 'On its way out.', stopped: 'Hit its loss limit: no real money.',
 }

@@ -520,3 +520,6 @@ Survivors with the reviewer's numbers: [[2026-12-25 Strategies round 22]]. All 2
 
 ## Round 23 (2026-12-25)
 Survivors with the reviewer's numbers: [[2026-12-25 Strategies round 23]]. All 154 dropped ideas by lab: [[2026-12-25 Round 23 dropped ideas]]; read that list before testing a new idea.
+
+## A second letter A idea (2026-12-28)
+Neural Three's average of six with the do-not-hold list (+0.3 a year, t 0.6) and with a breadth gate (-3.5 a year): both dropped. Plan, numbers and what was refused from the records: `scripts/research/idx_second_a/PREREG.md`.

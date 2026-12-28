@@ -428,6 +428,11 @@ CLI for the bots: `python -m lemma onchain transfers|flows|smart|stables|crowd|l
 
 ### Signals of the strategies written in code: `GET /api/signals?market=` and `GET /api/signals/symbol?symbol=`
 
+Each symbol has a reading (D-257): `side`, `level` (`Strong`, `Medium`, `Weak`, `Split`, or null when nobody votes), `for`, `against` and `reasons`, one an idea of
+`config/signal_ideas.yaml`: `text` (why), `exit`, `grade`, `rules`, and `role`: only `view` votes; `low` (no account of letter A, D-258), `hedge`, `copy`, `waiting`, `leaving`, `stopped` and `split` do not. With
+`hold=intraday|swing` the table has only the ideas held that long, as the Screener's scan shows them. A coin that becomes Medium or Strong, or a stock with a first vote, goes to the bell's feed
+(`GET /api/watch`, `type: "signal"`), by its setting `signals` (`Strong`, `Medium`, `off`), once a day at most for a symbol, side and level.
+
 `market` is `idx`, `crypto`, `us` or `other` (Taiwan, currencies, prediction markets). `rows` has one row a symbol: how many accounts are `long`, `short` or `hedged`, how many
 changed in the last 24 hours (`new`) or have an order that opens or closes (`next`), and `signals`, one for each account, with its side, share of its money, `since` and
 `next` (`does`: `enter`, `exit` or `resize`; `at`; `why`). `accounts` names each rule with its letter and `no_money` (D-253); `idle` lists the accounts of that market that hold nothing.

@@ -874,10 +874,17 @@ export interface Signal {
   weight: number; price: number | null; entry: number | null; since: number | null; new: boolean
   next: { does: 'enter' | 'exit' | 'resize'; side: 'long' | 'short' | 'hedged'; at: string | null; why: string | null; weight: number } | null
 }
-export interface SignalRow { ticker: string; symbol: string | null; long: number; short: number; hedged: number; next: number; new: number; newest: number | null; signals: Signal[] }
+/** One idea behind a symbol's signals (config/signal_ideas.yaml). Only a `view` votes; the other roles say why this one does not. */
+export interface SignalReason {
+  idea: string; name: string; role: 'view' | 'low' | 'split' | 'hedge' | 'copy' | 'waiting' | 'leaving' | 'stopped'; side: Signal['side']
+  text: string | null; why: string | null; exit: string; grade: Grade; rules: string[]; since: number | null; new: boolean; stop: number | null
+}
+export type SignalLevel = 'Strong' | 'Medium' | 'Weak' | 'Split'
+export interface SignalRead { side: 'long' | 'short' | null; level: SignalLevel | null; for: number; against: number; reasons: SignalReason[] }
+export interface SignalRow extends SignalRead { ticker: string; symbol: string | null; price: number | null; long: number; short: number; hedged: number; next: number; new: number; newest: number | null; signals: Signal[] }
 export interface SignalTable { market: SignalMarket; began: number | null; accounts: Record<string, SignalAccount>; rows: SignalRow[]; idle: string[] }
 export interface SignalChange { t: number; rule: string; side: Signal['side']; was: Signal['side']; price: number | null }
-export interface SymbolSignals { symbol: string; began: number | null; accounts: Record<string, SignalAccount>; now: Signal[]; changes: SignalChange[] }
+export interface SymbolSignals extends SignalRead { symbol: string; began: number | null; accounts: Record<string, SignalAccount>; now: Signal[]; changes: SignalChange[] }
 /** The scan popup's Today view (src/lemma/screener/today.py): today's scans and every setup they matched. */
 export interface TodayRow {
   avoid?: WeakQuarter | null // IDX: the warning as it stands now
@@ -942,7 +949,14 @@ export interface SetupNote {
   read: boolean
 }
 
+/** A symbol whose signals just became Medium or Strong (src/lemma/forwardtest/signals.py). */
+export interface SignalNote {
+  id: string; type: 'signal'; time: number; market: SignalMarket; kind: ScanKind; ticker: string; symbol: string | null; side: Side
+  level: SignalLevel; for: number; against: number; price: number | null; text: string | null; read: boolean
+}
+
 export interface WatchSettings {
+  signals: 'Strong' | 'Medium' | 'off'
   enabled: boolean
   scans: Record<string, boolean>
   min_grade: 'A' | 'B' | 'C' | 'D'
@@ -952,7 +966,7 @@ export interface WatchSettings {
 }
 
 export interface WatchFeed {
-  items: SetupNote[]
+  items: (SetupNote | SignalNote)[]
   unread: number
   settings: WatchSettings
   status: Record<string, { started: number | null; finished: number | null; job_id: string | null; error: string | null; found: number | null }>
@@ -1572,7 +1586,7 @@ export const api = {
   sparklines: (symbols: string[]) => by50(symbols, (s) => request<{ sparks: Spark[] }>(`/api/sparklines?symbols=${s}`)).then((all) => ({ sparks: all.flatMap((r) => r.sparks) })),
   strategies: () => request<{ strategies: Strategy[] }>('/api/strategies'),
   paperBooks: () => request<{ books: CodedStrategy[] }>('/api/paper-books'),
-  signals: (market: SignalMarket) => request<SignalTable>(`/api/signals?market=${market}`),
+  signals: (market: SignalMarket, hold?: ScanKind) => request<SignalTable>(`/api/signals?market=${market}${hold ? `&hold=${hold}` : ''}`),
   symbolSignals: (symbol: string) => request<SymbolSignals>(`/api/signals/symbol?symbol=${encodeURIComponent(symbol)}`),
   backtests: () => request<{ backtests: BacktestSummary[] }>('/api/backtests'),
   strategyGrades: () => request<{ grades: StrategyGrade[] }>('/api/strategies/grades'),

@@ -80,3 +80,5 @@ scripts/research/round[2-9][0-9]/**/*.npy
 scripts/research/round[2-9][0-9]/**/*.npz
 scripts/research/round[2-9][0-9]/**/*.part
 scripts/research/round[2-9][0-9]/**/*.so
+scripts/research/signal_strength/data/
+scripts/research/idx_second_a/data/

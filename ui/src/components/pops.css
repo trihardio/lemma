@@ -1,0 +1,31 @@
+/* The line that drops from the top (components/Pops.tsx) and the strength bars (components/Strength.tsx). Tokens only. */
+.pop {
+  --ink: var(--up);
+  position: fixed; inset: 6px auto auto 50%; margin: 0; padding: 0; border: 1px solid var(--line-strong); overflow: hidden; height: 26px; font-size: var(--text-sm);
+  max-width: calc(100vw - 24px); background: var(--raised); color: var(--text-1); border-radius: 6px; box-shadow: var(--shadow-pop);
+  opacity: 1; transform: translate(-50%, -64px); /* never `translate` beside `transform`: the build merges the two and the open rule loses */
+  transition: transform 200ms var(--ease-in-out), display 200ms allow-discrete, overlay 200ms allow-discrete;
+}
+.pop[data-side='short'] { --ink: var(--down); }
+.pop:popover-open { display: flex; transform: translate(-50%, 0); transition-duration: 420ms; transition-timing-function: cubic-bezier(0.34, 1.45, 0.64, 1); }
+@starting-style { .pop:popover-open { opacity: 1; transform: translate(-50%, -64px); } }
+.pop-body { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 0 4px 0 8px; color: inherit; white-space: nowrap; transition: background var(--fast) var(--ease); }
+.pop-body > svg, .pop-act { color: var(--ink); }
+.pop-act { font-weight: 600; }
+.pop-body b { overflow: hidden; text-overflow: ellipsis; }
+.pop .sd-logo { width: 14px; height: 14px; font-size: 9px; }
+.pop .pop-body > svg { width: 12px; height: 12px; }
+.pop .str-bars { height: 9px; gap: 1px; }
+.pop .str-bars i { width: 3px; }
+.pop .str-bars i:nth-child(1) { height: 4px; } .pop .str-bars i:nth-child(2) { height: 6px; } .pop .str-bars i:nth-child(3) { height: 9px; }
+.pop-x { flex: none; width: 22px; display: grid; place-items: center; color: var(--mute); transition: background var(--fast) var(--ease); }
+.pop-body:hover, .pop-x:hover { background: var(--hover); }
+.pop-x:hover { color: var(--text-1); }
+
+.str { display: inline-flex; align-items: center; gap: var(--s2); white-space: nowrap; }
+.str > b { min-width: 34px; }
+.str-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.str-bars i { width: 4px; background: var(--line-strong); }
+.str-bars i:nth-child(1) { height: 5px; } .str-bars i:nth-child(2) { height: 8px; } .str-bars i:nth-child(3) { height: 12px; }
+.str-bars[data-side='long'] i[data-on] { background: var(--up); }
+.str-bars[data-side='short'] i[data-on] { background: var(--down); }

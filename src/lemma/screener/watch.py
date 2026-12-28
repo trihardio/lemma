@@ -59,6 +59,7 @@ DEFAULTS: dict[str, Any] = {
     "min_grade": "C",      # the row's trade grade (screener/tradegrade.py), A best
     "fired_only": True,    # False: also rows "setting up" (most conditions hold, the full entry not yet)
     "sides": ["long", "short"],
+    "signals": "Medium",   # the strategies written in code (forwardtest/signals.py): Strong only, Medium (all that signals.py sends) or off
     "max_per_scan": 8,     # the best rows of one scan; more than this from one scan is noise, not news
 }
 SESSION = {  # local tz, intraday window (first and last hour a 1h bar can have closed), swing run time
@@ -106,6 +107,8 @@ def clean_settings(raw: dict[str, Any]) -> dict[str, Any]:
             s["scans"][k] = v
     if raw.get("min_grade") in GRADES:
         s["min_grade"] = raw["min_grade"]
+    if raw.get("signals") in ("Strong", "Medium", "off"):
+        s["signals"] = raw["signals"]
     if isinstance(raw.get("fired_only"), bool):
         s["fired_only"] = raw["fired_only"]
     if isinstance(raw.get("sides"), list):
@@ -210,6 +213,18 @@ def note(r: dict[str, Any], key: str, job: dict[str, Any]) -> dict[str, Any]:
 def feed() -> list[dict[str, Any]]:
     items = _read("feed.json", [])
     return items if isinstance(items, list) else []
+
+
+def push(notes: list[dict[str, Any]]) -> int:
+    """Add the alerts of the strategies written in code, best first, that pass the bell's settings. Returns how many."""
+    s = settings()
+    if not s["enabled"] or s["signals"] == "off":
+        return 0
+    keep = [n for n in notes if n["side"] in s["sides"] and (n["level"] == "Strong" or s["signals"] == "Medium")][: s["max_per_scan"]]
+    if keep:
+        with _lock(blocking=True):
+            _write("feed.json", (keep + feed())[:MAX_FEED])
+    return len(keep)
 
 
 def mark_read(ids: list[str] | None = None) -> int:

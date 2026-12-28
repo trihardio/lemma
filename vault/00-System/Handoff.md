@@ -10,6 +10,18 @@ Where the last closed tab left off, for any new or running Claude tab. Written o
 ([[Trigger Words]]). Newest first; keep the latest five. This note points to the work, and the linked notes hold the
 detail. Check the state of a file before relying on a line here.
 
+## 2026-12-28, 23:30 (tab "Signals tab and setup scanner")
+**One thing is open, the scan popup's Chart rules part (below).** Rassam gave the word "release" with "saveall", so this entry ships with the work below.
+- **Done (D-257):** signals say why, when they leave and how strong they are; the strategies of rounds 19 to 23 open first in the swing and intraday scan; a small line drops from the top of the screen for a new signal. The 46 ideas behind the 78 accounts are in `config/signal_ideas.yaml`, the counting in `src/lemma/forwardtest/signals.py`, the line in `ui/src/components/Pops.tsx`.
+- **Done (D-258):** only ideas with a letter A account vote on strength.
+- **Tested, no gain:** Strong coins beat Weak ones by 0.19% over 7 days (t 0.65), and an account that trades only where ideas agree earns no more than Coin Desk. [[2026-12-28 Do Strong signals earn more]].
+- **Done (D-259):** no new letter A idea for IDX. The second one exists and waits in cash: Neural Rank Book buys when more than 40% of stocks are over their 50-day average. The pop-up is smaller.
+- **Open:** the scan popup scrolls as one page now (D-259), but its Chart rules part is shorter than the popup, so its heading stops about 320 px below the top and never fills the window, which Rassam wants. The tab "Scan for setups scroll position persistence" fixes that and keeps the scroll place when the popup opens again.
+**Good to know:** a new paper account needs a line in `config/signal_ideas.yaml`, or a test fails. In a style file use `transform` alone, never beside `translate`: the build merges the two (a guard test refuses it).
+**Not checked:** a pop-up from a real new signal (only simulated ones were seen in the running app), the installed desktop app and Windows.
+**Running:** nothing from this tab.
+**Waits for Rassam:** should idle rupiah in the IDX paper accounts earn interest? Recovery Leaders would then probably be an A, for the interest and not for better picks.
+
 ## 2026-12-28, 15:00 (tab "Screener picks loading visuals")
 **Nothing is half done.** Rassam gave the word "release" with "saveall", so this entry ships with the work below and with D-253 and D-254 of the tab "Work week brief written pieces".
 - **Done (D-255):** partial take-profits on paper trades: `_check_tps` and `_take_tps` in `src/lemma/forwardtest/broker.py`, the ticket and open trades in `ui/src/components/PaperPanel.tsx`, the lines in `ui/src/chart/PaperLines.tsx`.
@@ -20,9 +32,10 @@ detail. Check the state of a file before relying on a line here.
 **Waits for Rassam:** nothing.
 
 ## 2026-12-25, 22:00 (tab "Work week brief written pieces")
-**Nothing is half done, and nothing after `c019707d` is committed.** It waits for Rassam's "release".
+**Nothing is half done.** Everything here is released in commit `1e043d48` (28 December).
 - **Done (D-253):** a paper account that hits its stop trades on, marked "no real money" for good. The list of accounts is cut on 31 March 2027, not now.
 - **Done (D-254):** every strategy written in code gives its signals in the Screener popup (Signals) and on the chart: a count in the legend, a list in the side panel, arrows. Retired chart rules run in the IDX and US scans as watch only.
+- **Changed since (28 December, tab "Signals tab and setup scanner"):** how signals count and where they show is now D-257 and D-258 in the [[Decision Log]]. A new account also needs its line in `config/signal_ideas.yaml`.
 **Good to know:** two halves of the test suite may not run at the same time with `test_strategy_editor.py` in one and `test_screener_scan.py` in the other: the first writes a file into `strategies/` for a moment.
 **Not checked:** the installed desktop app and Windows.
 **Waits for Rassam:** nothing.
@@ -48,17 +61,3 @@ detail. Check the state of a file before relying on a line here.
 **Other tabs:** "Work week brief written pieces" is fixing how bar replay starts and then releases the whole tree. "Coordinating parallel Claude tabs cleanup" tidies up after the others.
 **Running:** nothing from this tab.
 **Waits for Rassam:** whether the themes for rounds 23 to 26 are the right ones.
-
-## 2026-12-25, 07:30 (tab "Work week brief written pieces")
-**Nothing is half done.** Everything this tab built is released: commits `f41d1611` (D-249, D-250) and `9c3e6bd7` (bar replay starts wherever he presses, also on a drawn line; the round habits of D-251). Rebuilt into the app at 07:19. The running app has the same code; 68 paper accounts, none with an error.
-- **Done (D-249):** opening Brief > World week writes the thesis of the newest finished week by itself. The mic hears tickers and shows the words while he talks. The Insider's neural core moves.
-- **Done (D-250):** all 112 strategies in every drop-down, with search; a picture while the scan runs; about forty faults from two hunts through every screen and two reviews.
-**Next tab, start here:**
-1. **The first thesis that starts by itself is still to come.** The one of 2026-W51 was started by this tab. The week of 25 December ends at 17:00 New York, 06:00 local on 26 December. When Rassam opens World week after that, the
-   page builds the report, then ten bots write for about 12 minutes. Look at it then: one run only, saved as `vault/30-Research/World Week/2026-W52 World week.md`, and shown on the page.
-2. Two open lines from this tab are in the Inbox of the [[Dev Board]]: chart tools nobody has searched yet, and the IDX's closed days of 2028.
-**Good to know:** a quantity from `risk.plan` is in price units (ounces, not contracts), and the paper accounts multiply it by price moves, so never turn it into contracts there. Read a typed number with `typedNumber`
-(`ui/src/lib/format.ts`) and say a size with `sizeWords` (`ui/src/lib/size.ts`). Exchange holidays are in `ui/src/lib/hours.ts`, for the screens only: the bots do not read them.
-**Not checked:** his own voice and microphone, the installed desktop app, Windows. Stock analyses saved before 25 December keep the old words until they are refreshed.
-**Running:** nothing from this tab.
-**Waits for Rassam:** nothing.

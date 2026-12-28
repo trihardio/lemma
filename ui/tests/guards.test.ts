@@ -10,7 +10,7 @@ const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f)
   .map((f) => ({ name: relative(SRC, join(SRC, f)).replaceAll('\\', '/'), text: readFileSync(join(SRC, f), 'utf8') }))
 
 // What these ask for is an extra beside the real content, so a failure only leaves the extra out.
-const EXTRA = ['quant/lab/OrderFlow.tsx', 'desk/Room.tsx', 'chart/Toolbar.tsx', 'chart/Compare.tsx', 'components/Ridge.tsx', 'components/UpNext.tsx', 'brief/Waiting.tsx', 'screener/ScanWait.tsx']
+const EXTRA = ['quant/lab/OrderFlow.tsx', 'desk/Room.tsx', 'chart/Toolbar.tsx', 'chart/Compare.tsx', 'components/Ridge.tsx', 'components/UpNext.tsx', 'brief/Waiting.tsx', 'screener/ScanWait.tsx', 'components/Pops.tsx']
 
 test('every request has a time limit: it goes through request() in api.ts, or carries its own', () => {
   const bare = files.filter((f) => f.name !== 'api.ts').flatMap((f) => f.text.split('\n')
@@ -31,4 +31,11 @@ test('every colour and size a style asks for exists: a missing name draws nothin
   const set = new Set([...all.matchAll(/(?<!var\()(--[\w-]+)/g)].map((m) => m[1]))
   const missing = new Set([...all.matchAll(/var\((--[\w-]+)\)/g)].map((m) => m[1]).filter((n) => !set.has(n) && !n.endsWith('-')))
   assert.deepEqual([...missing], [])
+})
+
+test('no style sets transform beside translate, rotate or scale: the build merges them, and a later rule that sets only one no longer wins', () => {
+  const both = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css')).flatMap((f) =>
+    [...readFileSync(join(SRC, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , body]) => /(^|[;\s])transform\s*:/.test(body) && /(^|[;\s])(translate|rotate|scale)\s*:/.test(body)).map(([, rule]) => `${f}: ${rule.trim()}`))
+  assert.deepEqual(both, [])
 })

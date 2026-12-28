@@ -161,3 +161,12 @@ def test_watch_only_rows_never_alert_and_a_kind_with_no_live_strategy_is_not_sca
     assert watch.passes(r, s) and not watch.passes({**r, "watch_only": True}, s)
     assert watch.due("crypto", "intraday", None, 1e9, period=0) is False
     assert watch.due("crypto", "swing", None, 1e9, period=86_400) is True
+
+
+def test_strategy_signals_reach_the_bell_by_its_own_setting(tmpwatch):
+    notes = [{"id": "a", "side": "long", "level": "Strong"}, {"id": "b", "side": "short", "level": "Medium"}]
+    assert watch.push(notes) == 2 and [n["id"] for n in watch.feed()] == ["a", "b"]
+    watch.save_settings({"signals": "Strong"})
+    assert watch.push(notes) == 1
+    watch.save_settings({"signals": "off"})
+    assert watch.push(notes) == 0 and watch.clean_settings({"signals": "x"})["signals"] == "Medium"

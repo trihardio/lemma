@@ -295,6 +295,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
   const [todayErr, setTodayErr] = useState<string | null>(null)
   useEffect(() => { if (focus) setShow('Now') }, [focus])
   const [job, setJob] = useState<ScanJob | null>(null)
+  const [read, setRead] = useState('') // the market and kind whose last scan was asked for and answered
   const [error, setError] = useState<{ title: string; text: string } | null>(null)
   const missed = useRef(0) // polls in a row without an answer
   const current = useRef(key)
@@ -305,7 +306,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
     if (!open) return
     setJob(null); setError(null); missed.current = 0
     if (noScan) return
-    api.scanLatest(market, kind).then((j) => { if (current.current === key) setJob(j) }).catch(fail('The last scan did not load'))
+    api.scanLatest(market, kind).then((j) => { if (current.current === key) { setJob(j); setRead(key) } }).catch(fail('The last scan did not load'))
   }, [open, key]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { // Today: read now, then once a minute while it is shown (the Setup Watch adds scans in the background)
@@ -349,6 +350,8 @@ export function ScanDialog({ open, onClose, meta, focus }: {
   const res = job?.status === 'done' ? job.result : undefined
   const said = res?.stock_order ?? res?.coin_order, order = said?.day ? said : undefined // without a day no row has a place
   const isFocus = (r: ScanRow) => Boolean(focus && r.symbol === focus.symbol && r.spec === focus.spec && r.side === focus.side)
+  const [old, setOld] = useState(false) // retired rules have no tested edge: folded until asked for, or when an alert points at one
+  const rows = (res?.rows ?? []).filter((r) => old || !r.watch_only || isFocus(r)), retired = res?.rows.filter((r) => r.watch_only).length ?? 0
   const focusGone = Boolean(focus && res && focus.market === market && !res.rows.some(isFocus))
   const chartFocus = () => {
     if (!focus) return
@@ -363,7 +366,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
     <Dialog open={open} onClose={onClose} label="Scan for setups" className="scn">
       <header className="scn-head">
         <h2>Scan for setups</h2>
-        <p className="mute">{signals ? 'What each strategy written in code holds now and trades next. Press a row to see which ones. Paper only.' : <>Symbols where most of a {res?.watch_only ? 'retired' : 'live'} strategy's conditions hold now, graded as a trade. Press a row to see why. Paper only.</>}</p>
+        <p className="mute">{signals ? 'What each strategy written in code holds now and trades next. Press a row to see which ones. Paper only.' : <>Your new strategies first, then symbols where most of a {res?.watch_only ? 'retired' : 'live'} strategy's conditions hold now, graded as a trade. Press a row to see why. Paper only.</>}</p>
       </header>
       <div className="scn-bar">
         <Segmented options={signals ? [...Object.keys(MARKETS), OTHER] : Object.keys(MARKETS)} value={marketLabel} onChange={setMarket} label="Market" />
@@ -388,13 +391,20 @@ export function ScanDialog({ open, onClose, meta, focus }: {
             onClose()
           }} />
         ) : null}
+        {!noScan && show === 'Now' ? (
+          <section className="scn-new" aria-label="Your new strategies">
+            <h3>Your new strategies</h3>
+            <SignalsView key={key} market={market as 'idx' | 'crypto' | 'us'} label={marketLabel} meta={meta} hold={kind} onChart={(s) => { openSetup(s); onClose() }} />
+            <h3>Chart rules</h3>
+          </section>
+        ) : null}
         {noScan || !past ? (<>
         {error ? <Notice title={error.title}>{error.text}</Notice> : null}
         {running && p ? (
           <ScanWait key={job!.job_id} market={market} p={p} />
         ) : null}
         {job?.status === 'error' ? <Notice title="The scan stopped">{job.error}</Notice> : null}
-        {!job && !error && !noScan ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
+        {!job && !error && !noScan && read === key ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
         {res && show === COINS ? (
           <CoinPlans res={res} tz={meta.display_timezone} paper={paper} jobId={job?.job_id ?? null} onChart={(c, side, pl) => {
             openSetup(c.symbol, { tf: meta.timeframes.includes(c.tf) ? c.tf : undefined, plan: { side, entry: pl.entry, stop: pl.stop, targets: pl.targets } })
@@ -426,7 +436,12 @@ export function ScanDialog({ open, onClose, meta, focus }: {
               </p>
             ) : null}
             <PaperAll paper={paper} rows={res.rows} jobId={job?.job_id ?? null} />
-            {res.rows.length ? (
+            {retired ? (
+              <button type="button" className="btn btn-quiet btn-sm scn-old" aria-expanded={old} onClick={() => setOld(!old)}>
+                {old ? 'Hide' : 'Show'} {retired} from retired rules, watch only
+              </button>
+            ) : null}
+            {rows.length ? (
               <div className="scn-wrap">
                 <table className="scn-table">
                   <thead>
@@ -439,7 +454,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
                     </tr>
                   </thead>
                   <tbody>
-                    {res.rows.map((r) => {
+                    {rows.map((r) => {
                       const chart = (pl: { entry: number; stop: number; targets: number[] }) => {
                         openSetup(r.symbol, { tf: meta.timeframes.includes(r.tf) ? r.tf : undefined, plan: { side: r.side, entry: pl.entry, stop: pl.stop, targets: pl.targets } })
                         onClose()

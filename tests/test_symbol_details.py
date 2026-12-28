@@ -2,6 +2,7 @@
 
 import sys
 import types
+import urllib.error
 from datetime import date, timedelta
 from typing import ClassVar
 
@@ -16,8 +17,12 @@ RECENT = date.today() - timedelta(days=60)
 OLD = date.today() - timedelta(days=4000)
 
 
+SITE_LOGO = sd._site_logo
+
+
 @pytest.fixture(autouse=True)
-def fresh():
+def fresh(monkeypatch):
+    monkeypatch.setattr(sd, "_site_logo", lambda site: site and f"icon of {site}")  # no test asks the icon service
     sd.clear_cache()
     yield
     sd.clear_cache()
@@ -48,7 +53,7 @@ def test_stock_details_keep_recent_eps_and_the_next_estimate(monkeypatch):
     assert d["stats"]["beta"] is None  # not given: stays None, never a made-up 0
     # the 4000-day-old row is dropped; the unreported future quarter is kept as the next estimate
     assert [(r["actual"], r["estimate"]) for r in d["eps"]] == [(2.1, 1.9), (None, 2.9)]
-    assert {"label": "Company website", "url": "https://www.bumiresources.com"} in d["links"]
+    assert {"label": "Company website", "url": "https://www.bumiresources.com"} in d["links"] and d["logo"] == "icon of https://www.bumiresources.com"
     assert any("idx.co.id" in link["url"] for link in d["links"])
 
 
@@ -142,3 +147,10 @@ def test_split_handles_thousand_contracts_and_quotes():
     assert sd._split("BTCUSDT") == ("BTC", "USDT", 1)
     assert sd._split("1000PEPEUSDT") == ("PEPE", "USDT", 1000)
     assert sd._split("ETHBTC") == ("ETH", "BTC", 1)
+
+
+def test_a_company_the_icon_service_does_not_know_has_no_logo(monkeypatch):
+    def none(url, timeout):
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+    monkeypatch.setattr(sd.urllib.request, "urlopen", none)
+    assert SITE_LOGO("https://www.bssr.co.id") is None and SITE_LOGO(None) is None and SITE_LOGO("junk") is None

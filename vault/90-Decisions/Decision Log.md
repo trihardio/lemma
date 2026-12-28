@@ -6495,3 +6495,30 @@ improve on those visualizations because right now they look like terrible".
 - **Snap:** holding ⌘ (Ctrl on Windows) with a tool chosen puts the crosshair on the price it will snap to, also when the mouse stands still. Freehand tools and the range tool never snap.
 - **Preset:** the preset picked or saved last for a tool is used for its next drawing, with its label text. "Apply defaults" forgets it, Cancel in the settings brings the old one back, and a copied drawing keeps its own look.
 - **Kept on this computer only**, in the browser store `terminal.drawlast.v1`, like the other chart settings.
+
+## D-257 · Signals say why and how strong, show in the swing and intraday scans, and drop from the top of the screen (2026-12-28)
+- **Asked (Rassam, 2026-12-28):** the new strategies are not in the scan, the signals have "no confluence", no reason for a long or a short and no strength, and he wants a small notification that drops from the top like gmgn.ai's, with a little colour and the logo.
+- **What was wrong:** every account was a vote. Hedge baskets counted as longs (Unlock Jump Short: 1 short, 59 hedge longs), twins counted twice, and orders waiting for a crash counted as buys.
+- **Votes:** the 78 accounts are 46 ideas in `config/signal_ideas.yaml`, each with why it buys, why it sells short, when it leaves and how long it holds. One idea, one vote, weighted by its letter (A 3, B 2, C 1, D a half). Hedges, accounts that add up others, waiting orders and positions on their way out have no vote.
+- **Levels:** Strong is three or more ideas from two families with three quarters of the weight; Medium is two ideas with 60%; Weak is one; Split is under 60%. IDX stock pickers are one family, so IDX alone reaches Medium.
+- **Tested the same day, and not proven:** Strong coins beat Weak ones by 0.19% over 7 days (t 0.65). See [[2026-12-28 Do Strong signals earn more]]. The level measures agreement, and the thresholds are a choice. No bot reads it.
+- **Scan:** Swing and Intraday open with these strategies, chart rules below. Rows of retired chart rules are folded behind a button.
+- **Pop-up:** one small line at the top of every screen for six seconds: side, price, logo, name, strength. It comes for a symbol that becomes Medium or Strong, and for the setups of the bell. The bell's gear sets it. A replay of 26 to 28 December gave 7 to 17 signals a day.
+- **Logos:** coins from CoinGecko as before, companies from Google's icon service, which sees the website's name only. A company it does not know (BSSR, for one) shows its first letter.
+- **A new round** adds its accounts to `config/signal_ideas.yaml` too; a test fails until it does.
+
+## D-258 · Only grade A ideas vote on how strong a signal is (2026-12-28)
+- **Asked (Rassam, 2026-12-28):** "yes, count only grade A ideas toward strength".
+- **Rule:** an idea votes when one of its accounts has letter A and holds a view. Each vote counts the same; the points by letter of D-257 are gone, the levels are not. An idea without an A account still shows its side and reason, marked "Not grade A, so no vote".
+- **Today:** crypto has 48 Strong, 61 Medium, 88 Weak and 34 Split, and 73 coins without a vote. IDX has 5 Weak and US 10 Weak: there only one A idea has positions.
+- **Alerts (my choice):** outside crypto a first vote rings too, because Weak is the most IDX and US reach now; otherwise their pop-up would stay silent. After a change of the rule the first look only learns, so nothing rings for the change itself (`CALLS` in `forwardtest/signals.py`).
+- **Not proven:** the lead behind this was found after the test, on the years that chose the letters. Judge it on signals after 28 December 2026.
+- **Does agreement make an account earn more? No** (my choice of test, he asked for ways to earn more). Coin Desk as it runs has a Sharpe of 2.80, the plain mix of the five A books 2.67, the Desk without the positions the others oppose 2.62, a book of the votes 2.30, December 2023 to November 2026. No new account, The Whole Plan stays. [[2026-12-28 Do Strong signals earn more]].
+- **Pop-up fault, fixed the same evening:** in the built app it opened above the window, so nobody could see it. The build had merged two style properties that the dev copy kept apart. It uses one now, and `ui/tests/guards.test.ts` refuses the pair in every style file.
+
+## D-259 · No new letter A idea for IDX; a smaller pop-up; the scan popup scrolls as one page (2026-12-28)
+- **Asked (Rassam, 2026-12-28):** "find a second grade A idea for IDX"; "notifs still too big"; "make me be able to scroll down this whole ui".
+- **IDX:** nothing new earned an A, and no letter was changed. IDX already has a second A idea, the neural ranking: its A account (Neural Rank Book) waits in cash until more than 40% of stocks are over their 50-day average; on 21 December it was 27%. Refused: Report Vote Book, Opening Range Break v4, a bundle of three weaker books, Neural Six with the do-not-hold list or a gate. Details: `scripts/research/idx_second_a/PREREG.md`.
+- **Open for Rassam:** Recovery Leaders is a B at Sharpe 1.45 because idle rupiah earns nothing on paper. With interest it was 1.88 in the review. That is interest, not better picks, so it stays a B unless he decides otherwise.
+- **Pop-up:** 26 px high instead of 38, about 147 px wide.
+- **Scan popup:** the whole popup scrolls and the column heads stay at its top; before, the lower table was squeezed into a box of its own. Still open the same evening: Chart rules is shorter than the popup, so it does not fill the window as Rassam wants.

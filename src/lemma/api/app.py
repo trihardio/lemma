@@ -1136,11 +1136,11 @@ def forward_bot_settings(body: ForwardBotIn, market: Literal["crypto", "idx"] = 
 
 
 @app.get("/api/signals")
-def signals_route(market: Literal["idx", "crypto", "us", "other"]) -> JSONResponse:
+def signals_route(market: Literal["idx", "crypto", "us", "other"], hold: Literal["intraday", "swing"] | None = None) -> JSONResponse:
     """What every strategy written in code holds or trades next, by symbol (forwardtest/signals.py)."""
     from lemma.forwardtest import signals
 
-    return JSONResponse(sanitize(signals.view(market)))
+    return JSONResponse(sanitize(signals.view(market, hold)))
 
 
 @app.get("/api/signals/symbol")
@@ -1455,6 +1455,7 @@ class WatchSettingsIn(BaseModel):
     scans: dict[str, bool] | None = None
     min_grade: str | None = Field(default=None, pattern="^[ABCD]$")
     fired_only: bool | None = None
+    signals: Literal["Strong", "Medium", "off"] | None = None
     sides: list[str] | None = Field(default=None, max_length=2)
     max_per_scan: int | None = Field(default=None, ge=1, le=30)
 

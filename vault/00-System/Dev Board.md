@@ -176,6 +176,7 @@ tags: [system, dev]
 
 
 ## Done
+- [x] 2026-12-28: signals say why and how strong, only grade A ideas vote, new strategies open first in the scan, a small line drops from the top for a new signal (D-257, D-258); Strong against Weak tested, no proven gain; no new grade A idea for IDX, the scan popup scrolls as one page (D-259)
 - [x] 2026-12-26: partial take-profits on hand-made paper trades, up to five, in the Paper panel and on the chart (D-255). Also: ⌘ (Ctrl on Windows) snaps before a drawing is placed, and each drawing tool starts with the preset picked for it last (D-256). Open: no part has filled on a live price yet
 - [x] 2026-12-25: every strategy written in code gives signals in the Screener popup (Signals) and on the chart, and a stopped paper account trades on marked "no real money" (D-253, D-254)
 - [x] Round 23 (2026-12-25, D-252): 16 labs, 26 claims reviewed; nine paper accounts and The Whole Plan; pass and drop lines on every account; weak-earnings warning for IDX stocks. [[2026-12-25 Strategies round 23]]

@@ -3,9 +3,10 @@ import { useState } from 'react'
 import { api, useQuery } from '../api'
 import { prefs } from '../chart/prefs'
 import { fmtDate, tickerOf } from '../lib/format'
-import { nextText, shareText, sidesText } from '../lib/signals'
+import { nextText, shareText, votesText } from '../lib/signals'
 import { setState } from '../lib/store'
 import { BOOK_KEY } from '../tester/groups'
+import { Strength } from './Strength'
 import { Info, Notice, Skeleton } from './ui'
 import '../tester/tester.css' // .ts-grade
 
@@ -16,7 +17,6 @@ export function SymbolSignals({ symbol, tz, picked }: { symbol: string; tz: stri
   const q = useQuery(`symbol-signals:${symbol}`, () => api.symbolSignals(symbol), 120_000), d = q.data
   const [all, setAll] = useState(false)
   const arrows = prefs.use((p) => p.signals)
-  const n = (side: string) => d!.now.filter((s) => s.side === side).length
   const only = d?.now.some((s) => BOOK_KEY + s.rule === picked) || d?.changes.some((c) => BOOK_KEY + c.rule === picked)
   return (
     <section className="sys" aria-label="Strategies on this symbol">
@@ -31,7 +31,12 @@ export function SymbolSignals({ symbol, tz, picked }: { symbol: string; tz: stri
         : !d.now.length ? <p className="ev-pad mute">None of them holds it or has an order for it now.</p>
         : (
           <>
-            <p className="sys-sum num">{sidesText({ long: n('long'), short: n('short'), hedged: n('hedged') })}</p>
+            <p className="sys-sum"><Strength level={d.level} side={d.side} />{d.level && <span className="mute"> {votesText(d)}</span>}</p>
+            {d.reasons.some((r) => r.role === 'view') && (
+              <ul className="sys-why">
+                {d.reasons.filter((r) => r.role === 'view').map((r) => <li key={r.idea}><b className={r.side === 'long' ? 'up' : 'dn'}>{r.side === 'long' ? 'Long' : 'Short'}</b> {r.text}</li>)}
+              </ul>
+            )}
             <ul className="sys-list">
               {d.now.slice(0, all ? undefined : FEW).map((s) => {
                 const a = d.accounts[s.rule], key = BOOK_KEY + s.rule, next = nextText(s.next)

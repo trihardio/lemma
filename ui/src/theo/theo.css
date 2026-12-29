@@ -81,7 +81,8 @@
 .theo-ask .ask-box textarea { padding-left: 10px; }
 
 /* the box you type a question in, here and on the Desk: it grows with the text */
-.ask-box { display: flex; align-items: flex-end; gap: var(--s2); padding: 7px; border-radius: var(--radius); background: var(--raised); border: 1px solid transparent; transition: border-color var(--fast) var(--ease); }
+.ask-box > .att-tray { flex: 1 0 100%; padding: 3px 3px 0; }
+.ask-box { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s2); padding: 7px; border-radius: var(--radius); background: var(--raised); border: 1px solid transparent; transition: border-color var(--fast) var(--ease); }
 .ask-box:hover { border-color: var(--line-hover); }
 .ask-box:focus-within { border-color: var(--brand); }
 .ask-box textarea {

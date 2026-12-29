@@ -1,6 +1,7 @@
 // The Desk's question history: what the backend kept (GET /api/bots/runs) joined with the runs of this visit.
 import type { SavedRun } from '../api'
 import type { Run } from './runs'
+import { questionLine } from '../lib/attach.ts'
 
 export interface Row { id: string; bot: string; botName: string; question: string; started: number; status: SavedRun['status']; duration: number; run?: Run; saved?: SavedRun }
 
@@ -11,9 +12,9 @@ export function rowsOf(saved: SavedRun[], runs: Run[]): Row[] {
     const run = s.run_id ? mine.get(s.run_id) : undefined
     if (run) mine.delete(run.runId)
     const status = run && !(run.status === 'error' && s.status !== 'running') ? run.status : s.status // the saved copy knows why there is no answer
-    return { id: s.id, bot: s.bot, botName: s.bot_name, question: s.question, started: s.started * 1000, status, duration: run?.duration ?? s.duration_s, run, saved: s }
+    return { id: s.id, bot: s.bot, botName: s.bot_name, question: questionLine(s.question), started: s.started * 1000, status, duration: run?.duration ?? s.duration_s, run, saved: s }
   })
-  for (const r of runs) if (!r.runId || mine.has(r.runId)) rows.push({ id: String(r.key), bot: r.bot, botName: r.botName, question: r.task, started: r.started, status: r.status, duration: r.duration ?? 0, run: r })
+  for (const r of runs) if (!r.runId || mine.has(r.runId)) rows.push({ id: String(r.key), bot: r.bot, botName: r.botName, question: questionLine(r.task), started: r.started, status: r.status, duration: r.duration ?? 0, run: r })
   return rows.sort((a, b) => b.started - a.started)
 }
 

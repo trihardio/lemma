@@ -701,6 +701,11 @@ comes back with `"stale": true`; with no last good list the route answers 502.
   "movers": [{"symbol": "BINANCE:BLESSUSDT", "ticker": "BLESSUSDT", "change_pct": 36.75, "last": 0.020038}]
 }
 ```
+### `POST /api/attachments?name=`, `GET /api/attachments/{file}`
+A picture or file for a question to a bot (`src/lemma/core/attachments.py`). `POST` takes the raw bytes (20 MB at most, else 413) and answers
+`{"file": "3f9a1c2b7d04/chart.png"}`. Put `[Attached: <file>]` in the `task` of `/api/bots/{id}/start` or `/run`, or in the `text` of
+`/api/plan/spoken`, and the bot opens the file. The bytes decide the kind: PNG, JPG, GIF, WebP, PDF or text (CSV and the like); anything else is
+422 with the reason. Files stay in `data/cache/attachments/` on this computer. `GET` serves pictures only, for the preview.
 ### `GET /api/voice`, `POST /api/voice/setup`, `POST /api/voice`
 Speech to text on this computer (`src/lemma/core/voice.py`, whisper.cpp; free, nothing is stored or sent out). `GET` answers
 `{supported, ready, running, bytes, size, error}`; `supported` is false on Intel Macs. `setup` starts the one model download (190 MB);

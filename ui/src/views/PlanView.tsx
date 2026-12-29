@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, type Meta, type Plan, type PlanCheck, type Side } from '../api'
 import { Collapse, Info, Notice, PageBar, Panel, Seal, Segmented, Skeleton, Stat, Term } from '../components/ui'
 import { fmtNum, fmtPrice, fmtQty, fmtR, marketOf, tickerOf, typedNumber as toNum } from '../lib/format'
+import { AttachButton, AttachList, useAttach } from '../desk/Attach'
 import { useVoice } from '../desk/useVoice'
 import { MicButton, VoiceOffer } from '../desk/VoiceOffer'
+import { joinFiles } from '../lib/attach'
 import { usePlan } from '../lib/plan'
 import { sizeWords } from '../lib/size'
 import { clearPlan, getState, planFor, setPlan, setState, useStore, type PlanDraft } from '../lib/store'
@@ -71,7 +73,7 @@ function SayIt({ symbol }: { symbol: string }) {
   const [done, setDone] = useState<string[] | null>(null)
 
   async function fill(words: string) {
-    if (busy || words.trim().length < 2) return
+    if (busy || attach.busy || words.trim().length < 2) return
     setBusy(true); setError(''); setDone(null)
     try {
       const r = await api.planSpoken({ text: words, symbol, draft: planFor(getState(), symbol) })
@@ -88,8 +90,9 @@ function SayIt({ symbol }: { symbol: string }) {
     setBusy(false)
   }
 
+  const attach = useAttach(text, setText)
   const voice = useVoice((heard, _send, rough) => {
-    const all = [text.trim(), heard].filter(Boolean).join(' ')
+    const all = joinFiles([attach.text.trim(), heard].filter(Boolean).join(' '), attach.files)
     setText(all)
     if (!rough) void fill(all) // words the last reading did not confirm are his to check first
   })
@@ -98,17 +101,19 @@ function SayIt({ symbol }: { symbol: string }) {
     <Panel title="Say your trade" note="uses a little of your Claude plan" className="plan-say"
       plain="Press the mic, say the trade the way you would tell a friend, and press it again. The plan below fills itself in.">
       <form className="plan-say-row" onSubmit={(e) => { e.preventDefault(); void fill(text) }}
-        onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }}>
+        onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }} {...attach.zone}>
         <MicButton voice={voice} busy={busy} stop="Stop and fill in the plan" />
-        <textarea className="input" rows={2} {...voice.box(text)} maxLength={3000} aria-label="Your trade in words" aria-describedby="plan-say-state"
-          placeholder="Long Solana now, stop 5% below, first target 2R, because funding has reset" onChange={(e) => setText(e.target.value)}
+        <AttachButton attach={attach} />
+        <textarea className="input" rows={2} {...voice.box(attach.text)} maxLength={2000} aria-label="Your trade in words" aria-describedby="plan-say-state"
+          placeholder="Long Solana now, stop 5% below, first target 2R, because funding has reset" onChange={(e) => attach.set(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (listening) void voice.finish(true); else if (!reading) void fill(text) } }} />
-        <button type="submit" className="btn btn-primary" disabled={busy || listening || reading || text.trim().length < 2}>{busy ? 'Filling in' : 'Fill the plan'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy || attach.busy || listening || reading || text.trim().length < 2}>{busy ? 'Filling in' : 'Fill the plan'}</button>
       </form>
+      <AttachList attach={attach} />
       <div className="plan-say-state" id="plan-say-state">
         {listening ? <p><span role="status">Listening.</span> <span className="num">{Math.floor(voice.seconds / 60)}:{String(voice.seconds % 60).padStart(2, '0')}</span> Press the mic again when you are done.</p>
           : reading ? <p role="status">Writing down what you said.</p>
-          : busy ? <p role="status">Sorting it into the plan. This takes about fifteen seconds.</p>
+          : busy ? <p role="status">Sorting it into the plan. This takes {attach.files.length ? 'up to a minute with a file' : 'about fifteen seconds'}.</p>
           : voice.stage === 'offer' ? <p><VoiceOffer voice={voice} /></p>
           : error || voice.problem ? <p role="alert" className="plan-err">{error || voice.problem}</p>
           : done ? <div role="status">{done.map((l) => <p key={l}>{l}</p>)}</div>

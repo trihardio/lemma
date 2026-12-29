@@ -1,7 +1,7 @@
 ---
 type: system
 tags: [system, handoff]
-updated: 2026-12-28
+updated: 2026-12-29
 source: claude
 ---
 # Handoff
@@ -10,13 +10,22 @@ Where the last closed tab left off, for any new or running Claude tab. Written o
 ([[Trigger Words]]). Newest first; keep the latest five. This note points to the work, and the linked notes hold the
 detail. Check the state of a file before relying on a line here.
 
+## 2026-12-29, evening (tab "Scan for setups scroll position persistence")
+**Nothing is half done.** Rassam typed "saveall release", so this entry ships with the work below.
+- **Done (D-260), scan popup:** Chart rules scrolls up until it fills the window, and the popup opens again at the same place with the same search, filters and open rows (`keep` in `ui/src/chart/Dialog.tsx`). A reload of the app forgets the place.
+- **Done (D-260), files:** Pip, the box on Today, every Desk bot, Say your trade and Build a strategy take pictures, PDFs and text files, by paperclip, paste or drop. Start from `ui/src/desk/Attach.tsx` and `src/lemma/core/attachments.py`.
+- **Checks to run again after work there:** `ui/tests/look/scan-scroll.js` (in a browser), `tests/test_attachments.py`, `ui/tests/attach.test.ts`.
+**Good to know:** the question text carries the file mark, `[Attached: id/name]`. Anything new that shows a question must draw it with `Asked` or `questionLine`, or the raw mark appears.
+**Not checked:** a real question with a PDF, a drag from Finder, the installed desktop app, Windows. Excel, Word and HEIC files are refused on purpose. Stored files in `data/cache/attachments/` are never cleaned up.
+**Running:** nothing from this tab.
+
 ## 2026-12-28, 23:30 (tab "Signals tab and setup scanner")
-**One thing is open, the scan popup's Chart rules part (below).** Rassam gave the word "release" with "saveall", so this entry ships with the work below.
+Rassam gave the word "release" with "saveall", so this entry ships with the work below.
 - **Done (D-257):** signals say why, when they leave and how strong they are; the strategies of rounds 19 to 23 open first in the swing and intraday scan; a small line drops from the top of the screen for a new signal. The 46 ideas behind the 78 accounts are in `config/signal_ideas.yaml`, the counting in `src/lemma/forwardtest/signals.py`, the line in `ui/src/components/Pops.tsx`.
 - **Done (D-258):** only ideas with a letter A account vote on strength.
 - **Tested, no gain:** Strong coins beat Weak ones by 0.19% over 7 days (t 0.65), and an account that trades only where ideas agree earns no more than Coin Desk. [[2026-12-28 Do Strong signals earn more]].
 - **Done (D-259):** no new letter A idea for IDX. The second one exists and waits in cash: Neural Rank Book buys when more than 40% of stocks are over their 50-day average. The pop-up is smaller.
-- **Open:** the scan popup scrolls as one page now (D-259), but its Chart rules part is shorter than the popup, so its heading stops about 320 px below the top and never fills the window, which Rassam wants. The tab "Scan for setups scroll position persistence" fixes that and keeps the scroll place when the popup opens again.
+- **Done after the release (D-260):** Chart rules fills the scan popup, the popup keeps its place when it opens again, and every AI box takes pictures and files.
 **Good to know:** a new paper account needs a line in `config/signal_ideas.yaml`, or a test fails. In a style file use `transform` alone, never beside `translate`: the build merges the two (a guard test refuses it).
 **Not checked:** a pop-up from a real new signal (only simulated ones were seen in the running app), the installed desktop app and Windows.
 **Running:** nothing from this tab.
@@ -51,13 +60,3 @@ detail. Check the state of a file before relying on a line here.
 **Known:** Leveraged Engines A and B show about $122 and $70 too much until that session. The LSE Data allowance is used up until 08:00 on 26 December.
 **Running:** nothing from this tab.
 **Waits for Rassam:** nothing. The two open questions are answered in D-253: a stopped account trades on, marked "no real money", and the list is cut on 31 March 2027, not now.
-
-## 2026-12-25, 07:20 (tab "Rounds 20-22 results and improvements")
-**Nothing is half done.** This tab answered questions and wrote notes; it changed no app code.
-- **Done:** the results of rounds 20 to 22 told to Rassam, a map of what future rounds could do better ([[2026-12-25 Map of the next rounds]]), and six habits at the top of the `round` skill (D-251).
-- **Done:** videos of every loading and waiting animation, in `Lemma animations` in Rassam's Movies folder, not in the repo.
-**Next tab, start here:** when Rassam asks for round 23, the `round` skill leads the way. The habits are approved, the themes for rounds 23 to 26 are only a proposal, and nobody has started recording the data the map lists.
-**Not checked:** the habits have not been used in a round yet.
-**Other tabs:** "Work week brief written pieces" is fixing how bar replay starts and then releases the whole tree. "Coordinating parallel Claude tabs cleanup" tidies up after the others.
-**Running:** nothing from this tab.
-**Waits for Rassam:** whether the themes for rounds 23 to 26 are the right ones.

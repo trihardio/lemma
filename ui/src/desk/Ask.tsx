@@ -5,7 +5,9 @@ import { useEffect, useRef, type FormEvent, type ReactNode } from 'react'
 import type { Bot, Meta } from '../api'
 import { SymbolInput } from '../components/SymbolInput'
 import { Panel, Segmented } from '../components/ui'
+import { joinFiles } from '../lib/attach'
 import type { Level } from './answer'
+import { AttachButton, AttachList, useAttach } from './Attach'
 import { askLabel, asksFor, START, type Ask } from './asks'
 import { HelperList, Track, TrackKey } from './Flows'
 import { LevelsChart } from './ReportVisuals'
@@ -102,32 +104,35 @@ export function Composer({ title, tight, bot, avatar, value, onChange, onSend, r
     el.scrollTop = el.scrollHeight
   }, [focusKey])
   const spokenTo = useRef(bot.id)
+  const attach = useAttach(value, onChange)
   const voice = useVoice((text, now) => {
-    const all = [value.trim(), text].filter(Boolean).join(' ')
-    if (now && !running && spokenTo.current === bot.id) return onSend(all) // another bot was opened meanwhile: leave it in the box
+    const all = joinFiles([attach.text.trim(), text].filter(Boolean).join(' '), attach.files)
+    if (now && !running && !attach.busy && spokenTo.current === bot.id) return onSend(all) // another bot was opened meanwhile: leave it in the box
     onChange(all)
     box.current?.focus()
   })
   const listening = voice.stage === 'listening', reading = voice.stage === 'reading'
   const submit = () => {
-    if (!listening) { if (!reading) onSend(); return }
+    if (!listening) { if (!reading && !attach.busy) onSend(); return }
     spokenTo.current = bot.id
     void voice.finish(true)
   }
   const send = (e: FormEvent) => { e.preventDefault(); submit() }
   const took = asksFor(bot.id).took
   return (
-    <form className="panel ak-ask" data-tight={tight || undefined} onSubmit={send} onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }}>
+    <form className="panel ak-ask" data-tight={tight || undefined} onSubmit={send} onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }} {...attach.zone}>
       <h2 className="panel-head">{title}<small>A question you pick lands in the box first, so you can change it.</small></h2>
       <div className="ask-box">
+        <AttachList attach={attach} />
         <Face id={bot.id} avatar={avatar} />
-        <textarea ref={box} rows={1} {...voice.box(value)} aria-label={`Your question for ${bot.name}`} aria-describedby="ak-cost" placeholder="Type your question"
-          onChange={(e) => onChange(e.target.value)}
+        <textarea ref={box} rows={1} {...voice.box(attach.text)} aria-label={`Your question for ${bot.name}`} aria-describedby="ak-cost" placeholder="Type your question"
+          onChange={(e) => attach.set(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit() } }} />
+        <AttachButton attach={attach} />
         <MicButton voice={voice} />
         {running
           ? <button type="button" className="btn btn-primary ak-send" onClick={() => stopRun(running.key)} disabled={!running.runId || running.stopping} aria-label={`Stop ${running.botName}`}><Square size={12} strokeWidth={2} fill="currentColor" aria-hidden="true" />Stop</button>
-          : <button type="submit" className="btn btn-primary ak-send" disabled={reading || (!listening && !value.trim())} aria-label={`Send to ${bot.name}`} title="Send (⌘ Enter)"><ArrowUp size={15} strokeWidth={2} aria-hidden="true" />Send</button>}
+          : <button type="submit" className="btn btn-primary ak-send" disabled={reading || attach.busy || (!listening && !value.trim())} aria-label={`Send to ${bot.name}`} title="Send (⌘ Enter)"><ArrowUp size={15} strokeWidth={2} aria-hidden="true" />Send</button>}
       </div>
       <p className="ak-cost" id="ak-cost">
         {listening ? <Listening voice={voice}>{running ? 'Press the mic when you are done.' : 'Press the mic to check the words first, or send to ask right away.'}</Listening>

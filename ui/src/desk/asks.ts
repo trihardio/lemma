@@ -2,6 +2,8 @@
 // from an empty box and nothing is sent by itself. `{symbol}` and `{tf}` are filled from the pickers above the examples.
 // The text stays editable after it is written. Each ask matches work the bot's own subagents do (agents/<bot>/subagents/*.md).
 
+import { joinFiles, splitFiles } from '../lib/attach.ts'
+
 /** `label` is the question as a person would ask it ({symbol} becomes the ticker); `task` is the text that goes in the box. */
 export interface Ask { label: string; task: string }
 /** `target`: whether the bot's work is about one symbol (the pickers show) or about the whole account or market.
@@ -170,8 +172,9 @@ export const START: { title: string; asks: { bot: string; ask: number }[] }[] = 
 
 /** A bot does not remember its last answer, so a follow-up says which one it means, in the open: this text goes in the box. */
 export const followUp = (task: string, conclusion: string) => {
+  const { text, files } = splitFiles(task)
   const cut = (t: string, n: number) => { const x = t.replace(/_{3,}/g, '…').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1) + '…' : x }
-  return `About your earlier answer to "${cut(task, 200)}"${conclusion ? ` (you concluded: "${cut(conclusion, 240)}")` : ''}: `
+  return joinFiles(`About your earlier answer to "${cut(text, 200)}"${conclusion ? ` (you concluded: "${cut(conclusion, 240)}")` : ''}: `, files)
 }
 
 const list = new Intl.ListFormat('en', { type: 'conjunction' })

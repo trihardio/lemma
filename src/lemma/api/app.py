@@ -32,7 +32,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -44,7 +44,7 @@ from lemma.backtest import improve as improver
 from lemma.brief import build as brief_build
 from lemma.brief import crypto as crypto_brief
 from lemma.brief import daily as brief_daily
-from lemma.core import agent_files, claude_cli, memo, run_log, usage, voice
+from lemma.core import agent_files, attachments, claude_cli, memo, run_log, usage, voice
 from lemma.core.jsonsafe import sanitize
 from lemma.core.registry import Registry
 from lemma.data import do_not_hold, heatmap, movers, news, snapshot, symbol_details, symbols
@@ -1316,6 +1316,29 @@ class NewsSummaryIn(BaseModel):
     symbol: str = Field(..., min_length=1, max_length=40)
     hours: int = Field(2160, ge=1, le=8760)
     refresh: bool = False
+
+
+@app.post("/api/attachments")
+async def attach_route(request: Request, name: str = Query("file", max_length=300)) -> dict[str, str]:
+    """One picture or file for a question (the raw bytes). The answer's `file` goes into the question as "[Attached: <file>]"."""
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > attachments.MAX_BYTES:
+            raise HTTPException(413, "That file is over 20 MB. Attach a smaller one.")
+    try:
+        return {"file": await run_in_threadpool(attachments.save, name, bytes(data))}
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+@app.get("/api/attachments/{file:path}")
+def attachment_route(file: str) -> FileResponse:
+    """An attached picture, for the small preview. Other kinds are not served."""
+    path = attachments.find(file)
+    if path is None or path.suffix not in attachments.IMAGES:
+        raise HTTPException(404, "No such picture.")
+    return FileResponse(path, media_type=attachments.IMAGES[path.suffix], headers={"X-Content-Type-Options": "nosniff"})
 
 
 @app.get("/api/voice")

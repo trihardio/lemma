@@ -8,6 +8,7 @@ import { api, ApiError } from '../api'
 import { DeskMarkdown } from '../components/DeskMarkdown'
 import { usePresence } from '../components/ui'
 import { StepList } from '../desk/Activity'
+import { Asked, AttachButton, AttachList, useAttach } from '../desk/Attach'
 import { applyEvent, current, finishAll, inWords, type LiveEvent } from '../desk/live'
 import { AnswerView } from '../desk/Report'
 import { parseAnswer } from '../desk/answer'
@@ -16,6 +17,7 @@ import { useVoice } from '../desk/useVoice'
 import { Listening, MicButton, VoiceOffer } from '../desk/VoiceOffer'
 import { Actor, Face } from '../desk/Sprite'
 import { BOT_NAME } from '../lib/bot'
+import { joinFiles, splitFiles } from '../lib/attach'
 import { EDGES, fitBox, pullBox, type Box, type Room } from '../lib/box'
 import { setState, useStore } from '../lib/store'
 import { pointAt, startTour } from '../tour/go'
@@ -163,7 +165,8 @@ export default function Theo() {
     const q = question.trim()
     if (!q || busy) return
     // where something is, or the walkthrough: answered here at once, without a run on the Claude plan, by going there
-    const place = placeAsked(q), tour = !place && tourAsked(q)
+    const plain = !splitFiles(q).files.length
+    const place = plain ? placeAsked(q) : null, tour = plain && !place && tourAsked(q)
     if (place || tour) {
       const now = Date.now()
       setTurns((ts) => [...ts, { key: now, bot: BOT, botName: NAME, task: q, started: now, status: 'done', steps: [], duration: 0,
@@ -222,14 +225,15 @@ export default function Theo() {
     api.stopBotRun(run.runId).catch(() => patch(run.key, () => ({ stopping: false })))
   }
 
+  const attach = useAttach(draft, setDraft)
   const voice = useVoice((text, now) => {
-    const all = [draft.trim(), text].filter(Boolean).join(' ')
-    if (now && !busy) return ask(all)
+    const all = joinFiles([attach.text.trim(), text].filter(Boolean).join(' '), attach.files)
+    if (now && !busy && !attach.busy) return ask(all)
     fill(all)
   })
   const listening = voice.stage === 'listening', reading = voice.stage === 'reading'
   useEffect(() => { if (!open) voice.cancel() }, [open]) // eslint-disable-line react-hooks/exhaustive-deps -- a closed panel never listens
-  const submit = () => { if (listening) void voice.finish(true); else if (!reading) ask(draft) }
+  const submit = () => { if (listening) void voice.finish(true); else if (!reading && !attach.busy) ask(draft) }
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -246,7 +250,7 @@ export default function Theo() {
       {stage && (
         <section id="theo-panel" ref={panel} className={`theo-panel${before ? ' is-wide' : ''}`} data-state={stage} inert={stage === 'leaving'} aria-label={`${NAME}, the Lemma agent`}
           style={shown ? { left: shown.x, top: shown.y, right: 'auto', width: shown.w, height: shown.h } : undefined}
-          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }}>
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); close() } }} {...attach.zone}>
           {EDGES.map((edge) => <i key={edge} className={`theo-edge is-${edge}`} aria-hidden="true" onPointerDown={(e) => follow(e, (b, dx, dy) => pullBox(b, edge, dx, dy, room()), true)} />)}
           <header className="theo-head" onPointerDown={grab} onDoubleClick={(e) => { if (!(e.target as HTMLElement).closest('button')) dock() }}
             title={box ? 'Drag to move, pull any edge to resize. Double-click to put it back at the right.' : 'Drag to move it anywhere, pull any edge to resize it.'}>
@@ -283,7 +287,7 @@ export default function Theo() {
             )}
             {turns.map((t) => (
               <article key={t.key} className="theo-turn">
-                <p className="run-q selectable"><span className="sr-only">You asked: </span>{t.task}</p>
+                <p className="run-q selectable"><span className="sr-only">You asked: </span><Asked question={t.task} /></p>
                 {t.status === 'running' && <Working run={t} />}
                 {t.status === 'error' && (
                   <p className="theo-error" role="alert">{t.error}{t.hint ? <small>{t.hint}</small> : null}</p>
@@ -294,12 +298,14 @@ export default function Theo() {
           </div>
           <form className="theo-ask" onSubmit={(e) => { e.preventDefault(); submit() }} onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }}>
             <div className="ask-box">
-              <textarea ref={input} {...voice.box(draft)} onChange={(e) => setDraft(e.target.value)} onKeyDown={onKey} rows={1}
+              <AttachList attach={attach} />
+              <textarea ref={input} {...voice.box(attach.text)} onChange={(e) => attach.set(e.target.value)} onKeyDown={onKey} rows={1}
                 placeholder={turns.length ? 'Ask a follow-up' : `Ask ${NAME}`} aria-label={`Question for ${NAME}`} aria-describedby="theo-cost" maxLength={2000} />
+              <AttachButton attach={attach} />
               <MicButton voice={voice} />
               {live
                 ? <button type="button" className="ask-send" onClick={() => stop(live)} disabled={!live.runId || live.stopping} aria-label="Stop" title="Stop"><Square size={13} strokeWidth={2} fill="currentColor" aria-hidden="true" /></button>
-                : <button type="submit" className="ask-send" disabled={reading || (!listening && !draft.trim())} aria-label="Ask" title="Ask (Enter)"><ArrowUp size={18} strokeWidth={2} aria-hidden="true" /></button>}
+                : <button type="submit" className="ask-send" disabled={reading || attach.busy || (!listening && !draft.trim())} aria-label="Ask" title="Ask (Enter)"><ArrowUp size={18} strokeWidth={2} aria-hidden="true" /></button>}
             </div>
             <p id="theo-cost">
               {listening ? <Listening voice={voice}>{busy ? 'Press the mic when you are done.' : 'Press the mic to check the words, or the arrow to ask.'}</Listening>

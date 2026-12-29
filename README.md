@@ -92,6 +92,8 @@ The red bar at the top of the app takes you to each screen.
 
 **Pip** is the assistant behind the **Ask Pip** button in the top right corner. Ask it anything in normal words, for example
 *"Is Bitcoin going up or down?"* (needs Claude). Ask *"where is the calendar?"* and it takes you there, also without Claude.
+Add a picture or a file with the paperclip, or paste it or drop it in: a chart, a PDF or a CSV, for example. Claude reads it to answer. The Desk,
+**Plan** and **Build a strategy** take files too.
 
 | | |
 |---|---|

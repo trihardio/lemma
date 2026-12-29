@@ -9,6 +9,8 @@
 
 /* say your trade: the mic, the words, and what became of them */
 .plan-say-row { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s4) 0; }
+.plan-say > .att-tray, .plan-say .att-tray { padding: var(--s2) var(--s4) 0; }
+.plan-say-row .ask-mic { margin: 0; }
 .plan-say-row textarea { flex: 1; min-width: 0; resize: vertical; }
 .plan-say-row .btn { flex: none; }
 .plan-say .mic:not([data-on]) .ask-mic { background: var(--raised); }

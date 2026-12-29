@@ -48,7 +48,9 @@ five seconds what the screen is for. Explain mode carries the second half. Rassa
     light surface; the reader, the thumbnails and the PDF draw the same pages.
 16. **The walkthrough** (`tour/`): a new screen, tab or renamed heading needs its line in `tour/places.ts`, which feeds the tour and Pip's "where is ...?".
     A test checks that Pip's prompt lists the same places.
-17. **Nothing is removed.** Every number, control, tab and shortcut stays reachable.
+17. **Every box that asks an AI takes pictures and files** (D-260): `useAttach`, `AttachButton` and `AttachList` from `desk/Attach.tsx`, with `zone` on the box for
+    paste and drop. A popup he opens again and again passes `keep` to `Dialog`, so it opens where he left it.
+18. **Nothing is removed.** Every number, control, tab and shortcut stays reachable.
 
 ## Checking a screen
 **Hover, press and open everything you added, at 1440x900 and at 1000x640, before you call it done.** A picture of the resting screen misses what only shows on

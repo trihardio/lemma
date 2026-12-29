@@ -11,7 +11,7 @@ from collections.abc import Callable
 from decimal import Decimal
 from typing import Any
 
-from lemma.core import claude_cli
+from lemma.core import attachments, claude_cli
 from lemma.data import symbols
 from lemma.portfolio.risk import market_of
 from lemma.screener.hunt import idx_tick
@@ -65,7 +65,10 @@ def _typed(v: Any) -> float | None:
 def read(text: str, symbol: str, targets: list[str]) -> dict[str, Any]:
     """The words, sorted by Haiku."""
     held = f"The plan on screen is for {symbol}" + (f", with targets {', '.join(targets)}." if targets else ".")
-    out = claude_cli.ask(f"{held}\nThe trade, as spoken:\n<spoken>\n{text}\n</spoken>", SYSTEM, timeout=60)["text"]
+    files = attachments.paths(text)
+    shown = f"\n{attachments.note(text)} A ticker or level a file clearly shows for this trade counts as said; the spoken words win." if files else ""
+    out = claude_cli.ask(f"{held}{shown}\nThe trade, as spoken:\n<spoken>\n{attachments.strip(text).strip()}\n</spoken>", SYSTEM,
+                         timeout=120 if files else 60, files=files)["text"]
     m = re.search(r"\{.*\}", out, re.DOTALL)
     try:
         d = json.loads(m[0]) if m else None

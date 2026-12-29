@@ -304,18 +304,22 @@ export function ScanDialog({ open, onClose, meta, focus }: {
 
   useEffect(() => { // the last scan of this market and kind, so the popup opens on a result
     if (!open) return
-    setJob(null); setError(null); missed.current = 0
+    if (read !== key) { setJob(null); setRead('') } // opened again on the same list: it stays while the newest loads, so the place holds
+    setError(null); missed.current = 0
     if (noScan) return
     api.scanLatest(market, kind).then((j) => { if (current.current === key) { setJob(j); setRead(key) } }).catch(fail('The last scan did not load'))
   }, [open, key]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const todayOf = useRef('') // the list `today` holds
   useEffect(() => { // Today: read now, then once a minute while it is shown (the Setup Watch adds scans in the background)
     if (!open || noScan || !past) return
     let live = true
+    const list = `${key}:${show}`
     const read = () => api.scanToday(market, kind, show === 'Yesterday' ? 1 : 0)
-      .then((d) => { if (live && current.current === key) { setToday(d); setTodayErr(null) } })
+      .then((d) => { if (live && current.current === key) { todayOf.current = list; setToday(d); setTodayErr(null) } })
       .catch((e: Error) => { if (live) setTodayErr(e.message) })
-    setToday(null); setTodayErr(null); void read()
+    if (todayOf.current !== list) setToday(null)
+    setTodayErr(null); void read()
     const id = setInterval(read, 60_000)
     return () => { live = false; clearInterval(id) }
   }, [open, show, key]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -338,6 +342,9 @@ export function ScanDialog({ open, onClose, meta, focus }: {
     }, POLL_MS)
     return () => clearTimeout(t)
   }, [open, job, running, key])
+
+  const body = useRef(null as HTMLDivElement | null), place = useRef(0) // how far the popup was scrolled, for the next opening
+  useEffect(() => { if (open && !focus && body.current) body.current.scrollTop = place.current }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = () => {
     setError(null)
@@ -363,7 +370,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
   const asOf = res ? new Date(res.as_of).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: meta.display_timezone }) : null
   const p = job?.progress
   return (
-    <Dialog open={open} onClose={onClose} label="Scan for setups" className="scn">
+    <Dialog open={open} onClose={onClose} label="Scan for setups" className="scn" keep>
       <header className="scn-head">
         <h2>Scan for setups</h2>
         <p className="mute">{signals ? 'What each strategy written in code holds now and trades next. Press a row to see which ones. Paper only.' : <>Your new strategies first, then symbols where most of a {res?.watch_only ? 'retired' : 'live'} strategy's conditions hold now, graded as a trade. Press a row to see why. Paper only.</>}</p>
@@ -379,7 +386,7 @@ export function ScanDialog({ open, onClose, meta, focus }: {
           </button>
         )}
       </div>
-      <div className="scn-body">
+      <div className="scn-body" ref={body} onScroll={(e) => { if (open) place.current = e.currentTarget.scrollTop }}>
         {signals ? <SignalsView key={marketLabel} market={marketLabel === OTHER ? 'other' : market as 'idx' | 'crypto' | 'us'} label={marketLabel === OTHER ? 'other' : marketLabel} meta={meta} onChart={(s) => { openSetup(s); onClose() }} /> : null}
         {pumps ? <MoversView meta={meta} onChart={(s) => { openSetup(s); onClose() }} /> : null}
         {paper.note ? <p className="scn-note" role="status">{paper.note}</p> : null}
@@ -395,16 +402,17 @@ export function ScanDialog({ open, onClose, meta, focus }: {
           <section className="scn-new" aria-label="Your new strategies">
             <h3>Your new strategies</h3>
             <SignalsView key={key} market={market as 'idx' | 'crypto' | 'us'} label={marketLabel} meta={meta} hold={kind} onChart={(s) => { openSetup(s); onClose() }} />
-            <h3>Chart rules</h3>
           </section>
         ) : null}
-        {noScan || !past ? (<>
+        {!noScan && !past ? (
+        <section className={show === COINS ? 'scn-new' : 'scn-new scn-rules'} aria-label={show === COINS ? COINS : 'Chart rules'}>
+        {show === COINS ? null : <h3>Chart rules</h3>}
         {error ? <Notice title={error.title}>{error.text}</Notice> : null}
         {running && p ? (
           <ScanWait key={job!.job_id} market={market} p={p} />
         ) : null}
         {job?.status === 'error' ? <Notice title="The scan stopped">{job.error}</Notice> : null}
-        {!job && !error && !noScan && read === key ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
+        {!job && !error && read === key ? <p className="scn-empty mute">No scan yet for {marketLabel} {kindLabel.toLowerCase()}. Press Run.</p> : null}
         {res && show === COINS ? (
           <CoinPlans res={res} tz={meta.display_timezone} paper={paper} jobId={job?.job_id ?? null} onChart={(c, side, pl) => {
             openSetup(c.symbol, { tf: meta.timeframes.includes(c.tf) ? c.tf : undefined, plan: { side, entry: pl.entry, stop: pl.stop, targets: pl.targets } })
@@ -468,7 +476,8 @@ export function ScanDialog({ open, onClose, meta, focus }: {
             ) : null}
           </>
         ) : null}
-        </>) : null}
+        </section>
+        ) : null}
       </div>
       <button type="button" className="scn-x" aria-label="Close" title="Close (Esc)" onClick={onClose}><X size={16} strokeWidth={1.8} aria-hidden="true" /></button>
     </Dialog>

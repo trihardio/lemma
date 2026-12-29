@@ -1703,6 +1703,8 @@ export const api = {
   movers: (limit = 20) => request<Movers>(`/api/movers?limit=${limit}`),
   news: (group: NewsGroup, limit = 80) => request<NewsFeed>(`/api/news/${group}?limit=${limit}`),
   breaking: () => request<BreakingNews>('/api/news/breaking'),
+  /** A picture or file for a question; `file` goes into the question as a mark (lib/attach.ts). */
+  attach: (f: File) => request<{ file: string }>(`/api/attachments?name=${encodeURIComponent(f.name.slice(-120))}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: f }),
   voice: () => request<VoiceStatus>('/api/voice'),
   voiceSetup: () => post<VoiceStatus>('/api/voice/setup', {}),
   /** `live`: a quick reading of a piece while the person still talks; `parts`: each sentence with the second it ends. `near`: tickers on screen. */

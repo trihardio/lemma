@@ -32,7 +32,7 @@ from urllib.parse import urlparse
 
 import yaml
 
-from lemma.core import run_log
+from lemma.core import attachments, run_log
 from lemma.core.registry import KNOWLEDGE_USES, Bot, Registry, Subagent
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -176,6 +176,7 @@ def _command(reg: Registry, bot: Bot, task: str, model: str | None, report: bool
     "auto" permission mode), no MCP servers, no skills, and a tool call that would need approval is refused at once
     (`--permission-prompts none`) instead of waiting for an answer nobody gives."""
     cfg = settings()
+    note = " ".join(x for x in (note, attachments.note(task)) if x)
     fmt = ["--output-format", "stream-json", "--verbose"] if stream else ["--output-format", "json"]
     cmd = ["claude", "-p", task + (f"\n\n{note}" if note else ""), *fmt, "--model", model_id(model or bot.model),
            "--append-system-prompt", system_prompt(reg, bot, report),
@@ -223,6 +224,7 @@ DOC_BOTS = {"research"}
 def find_symbol(task: str) -> str | None:
     """The one symbol a task is about, TradingView style, or None. "IDX:RAJA" as written; "$RAJA" (or "$raja") looked up
     in the symbol catalogue, in IDX first when the task says idx/indonesia, among crypto when it says crypto/coin."""
+    task = attachments.strip(task)  # "gold.png" is a file, not a question about gold
     if m := _EXCH.search(task.upper()):
         return f"{m[1]}:{m[2]}"
     m = _DOLLAR.search(task)
@@ -341,17 +343,18 @@ def run_bot(bot_id: str, task: str, *, dry_run: bool = False, timeout: int = 180
     return data
 
 
-def ask(prompt: str, system: str, *, model: str = "haiku", timeout: int = 120) -> dict[str, Any]:
+def ask(prompt: str, system: str, *, model: str = "haiku", timeout: int = 120, files: list[Path] | None = None) -> dict[str, Any]:
     """One small question, no tools, no bot: for app features that need a few sentences (the news summary). Runs in an
     empty folder with its own short system prompt, so neither CLAUDE.md nor the default system prompt is sent: the
-    call costs the prompt and the answer, nothing more. Returns {"text", "cost_usd", "duration_s"} or raises."""
+    call costs the prompt and the answer, nothing more. Returns {"text", "cost_usd", "duration_s"} or raises.
+    `files` (attachments): it may then read, and only inside the attachments folder, which it runs in."""
     if not shutil.which("claude"):
         raise RuntimeError("Claude Code CLI not found. Install Claude Code, run `claude` once and /login.")
     cfg = settings()
-    cwd = ROOT / "data" / "cache" / "claude-ask"
+    cwd = attachments.DIR if files else ROOT / "data" / "cache" / "claude-ask"
     cwd.mkdir(parents=True, exist_ok=True)
     cmd = ["claude", "-p", prompt, "--model", model_id(model), "--output-format", "json", "--system-prompt", system,
-           "--tools", "", "--setting-sources", "project", "--strict-mcp-config", "--disable-slash-commands",
+           "--tools", "Read" if files else "", "--setting-sources", "project", "--strict-mcp-config", "--disable-slash-commands",
            "--permission-prompts", "none", "--no-session-persistence"]
     proc = subprocess.run(cmd, env=_clean_env(cfg), cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
     try:

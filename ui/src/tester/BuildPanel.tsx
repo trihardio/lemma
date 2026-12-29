@@ -5,6 +5,7 @@ import { Hammer } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { api, useQuery, type Bot, type Strategy } from '../api'
 import { Collapse, Info } from '../components/ui'
+import { AttachButton, AttachList, useAttach } from '../desk/Attach'
 import { startRun, useTagged } from '../desk/runs'
 import { verdictWord } from '../lib/format'
 import { BotRun } from './BotRun'
@@ -63,7 +64,8 @@ export function BuildPanel({ bots, strategies, onChanged }: {
 
   const picked = ticked ?? runs.slice(0, 1).map((r) => r.id)
   const chosen = runs.filter((r) => picked.includes(r.id))
-  const tooShort = !base && !book && text.trim().length < 12
+  const attach = useAttach(text, (v) => { setText(v); setConfirm(false) })
+  const tooShort = attach.busy || !base && !book && text.trim().length < 12
   const toggle = (id: string) => setTicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id])
   const nextV = shownBase ? nextVersion(shownBase.path, (strategies ?? []).map((s) => s.path)) : 2
 
@@ -133,14 +135,17 @@ export function BuildPanel({ bots, strategies, onChanged }: {
         </Collapse>
 
         <div className="ts-step">
+        <div {...attach.zone}>
         <label className="field">
           <span>{base || book ? 'What to change (optional)' : 'Describe the strategy'}</span>
-          <textarea className="input" rows={4} value={text}
+          <textarea className="input" rows={4} value={attach.text}
             placeholder={base ? 'Leave empty to let the Lab fix what the ticked runs show is failing…'
               : book ? 'Leave empty to stay as close to the original as a rule file can…'
               : 'Market, timeframe, the idea, and what matters to you (win rate, R:R, holding time)…'}
-            onChange={(e) => { setText(e.target.value); setConfirm(false) }} />
+            onChange={(e) => attach.set(e.target.value)} />
         </label>
+        <div className="ts-attach"><AttachButton attach={attach} /><AttachList attach={attach} /></div>
+        </div>
         </div>
         {book && <div className="ts-step-sub"><p className="mute ts-note">{book.name} is written in code, so it stays as it is. The Lab writes a new rule file from its idea and says what a rule file cannot do.</p></div>}
         <Collapse open={!base && !book}>

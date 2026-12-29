@@ -121,7 +121,11 @@
 .sig-why { white-space: normal; min-width: 260px; }
 .sig-new { margin-left: var(--s2); padding: 1px 5px; background: var(--active); color: var(--text-1); font-size: var(--text-xs); }
 .sig-foot { margin: 0; padding: 0 var(--s4) var(--s2) 30px; background: var(--panel-2); }
-.scn-new { display: grid; gap: var(--s3); }
+.scn-new { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--s3); min-width: 0; }
+/* the last part is at least as tall as the popup's view, so it scrolls up to fill it even with two rows */
+.dlg.scn:has(.scn-rules) { height: calc(100vh - 48px); }
+.scn-body:has(> .scn-rules) { container-type: size; }
+.scn-rules { min-height: 100cqh; }
 .scn-new h3 { margin: var(--s2) 0 0; font-size: var(--text); }
 .scn-old { justify-self: start; }
 

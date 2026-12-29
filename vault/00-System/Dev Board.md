@@ -176,6 +176,7 @@ tags: [system, dev]
 
 
 ## Done
+- [x] 2026-12-29: every AI box takes pictures and files by paperclip, paste or drop (Pip, Today, Desk, Say your trade, Build a strategy); Chart rules fills the scan popup, which opens again where it was left (D-260). Open: not tried with a real PDF question, a drag from Finder or the installed desktop app
 - [x] 2026-12-28: signals say why and how strong, only grade A ideas vote, new strategies open first in the scan, a small line drops from the top for a new signal (D-257, D-258); Strong against Weak tested, no proven gain; no new grade A idea for IDX, the scan popup scrolls as one page (D-259)
 - [x] 2026-12-26: partial take-profits on hand-made paper trades, up to five, in the Paper panel and on the chart (D-255). Also: ⌘ (Ctrl on Windows) snaps before a drawing is placed, and each drawing tool starts with the preset picked for it last (D-256). Open: no part has filled on a live price yet
 - [x] 2026-12-25: every strategy written in code gives signals in the Screener popup (Signals) and on the chart, and a stopped paper account trades on marked "no real money" (D-253, D-254)

@@ -7,8 +7,10 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, fetchCached, useQuery, type BriefCall, type Meta, type ScreenerGroup, type TodayRow } from '../api'
 import { Ridge } from '../components/Ridge'
 import { Notice, Panel, Skeleton, Term } from '../components/ui'
+import { AttachButton, AttachList, useAttach } from '../desk/Attach'
 import { useVoice } from '../desk/useVoice'
 import { Listening, MicButton, VoiceOffer } from '../desk/VoiceOffer'
+import { joinFiles } from '../lib/attach'
 import { BOT_NAME } from '../lib/bot'
 import { fmtClock, fmtNum, fmtSigned, priceDecimals, tickerOf } from '../lib/format'
 import { sessions } from '../lib/sessions'
@@ -58,9 +60,10 @@ function Lead({ meta, line }: { meta: Meta; line: string }) {
   const [q, setQ] = useState('')
   const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hour12: false, timeZone: meta.display_timezone }).format(new Date())) % 24
   const ask = (text: string) => { if (text.trim()) { setState({ theoAsk: text.trim() }); setQ('') } }
-  const voice = useVoice((text, now) => { const all = [q.trim(), text].filter(Boolean).join(' '); if (now) ask(all); else setQ(all) })
+  const attach = useAttach(q, setQ)
+  const voice = useVoice((text, now) => { const all = joinFiles([attach.text.trim(), text].filter(Boolean).join(' '), attach.files); if (now && !attach.busy) ask(all); else setQ(all) })
   const listening = voice.stage === 'listening', reading = voice.stage === 'reading'
-  const submit = (e: FormEvent) => { e.preventDefault(); if (listening) void voice.finish(true); else if (!reading) ask(q) }
+  const submit = (e: FormEvent) => { e.preventDefault(); if (listening) void voice.finish(true); else if (!reading && !attach.busy) ask(q) }
   return (
     <header className="hub-lead">
       <div className="hub-copy">
@@ -68,16 +71,19 @@ function Lead({ meta, line }: { meta: Meta; line: string }) {
         <h1>{hour < 4 ? 'Good night' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}</h1>
         <p>{line}</p>
       </div>
-      <form className="hub-ask" onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }}>
-        <input {...voice.box(q)} onChange={(e) => setQ(e.target.value)} maxLength={2000} aria-label={`Ask ${BOT_NAME} a question`} placeholder={`Ask ${BOT_NAME} anything about the markets`} />
+      <form className="hub-ask" onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape' && listening) { e.stopPropagation(); voice.cancel() } }} {...attach.zone}>
+        <input {...voice.box(attach.text)} onChange={(e) => attach.set(e.target.value)} maxLength={2000} aria-label={`Ask ${BOT_NAME} a question`} placeholder={`Ask ${BOT_NAME} anything about the markets`} />
+        <AttachButton attach={attach} />
         <MicButton voice={voice} />
-        <button type="submit" aria-label="Ask" disabled={reading || (!listening && !q.trim())}><ArrowUp size={18} strokeWidth={2} aria-hidden="true" /></button>
+        <button type="submit" aria-label="Ask" disabled={reading || attach.busy || (!listening && !q.trim())}><ArrowUp size={18} strokeWidth={2} aria-hidden="true" /></button>
       </form>
+      <AttachList attach={attach} />
       <div className="hub-asks">
         {listening ? <Listening voice={voice}>Press the mic to check the words, or the arrow to ask.</Listening>
           : reading ? <span role="status">Writing down what you said.</span>
           : voice.stage === 'offer' ? <VoiceOffer voice={voice} />
           : voice.problem ? <span role="alert">{voice.problem}</span>
+          : attach.files.length || attach.busy || attach.problem ? null
           : ASKS.map((a) => <button key={a} type="button" onClick={() => ask(a)}>{a}</button>)}
       </div>
       </div>

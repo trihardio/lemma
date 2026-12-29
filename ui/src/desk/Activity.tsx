@@ -8,6 +8,7 @@
 import { Brain, Check, FileText, FolderSearch, Globe, ListChecks, PenLine, Search, Square, Terminal, Users, Wrench, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Bot } from '../api'
+import { questionLine } from '../lib/attach'
 import { catches, current, focusOf, inWords, lanes, lately, notesTouched, pageText, phases, plainRows, prettySub, tally, type Lane, type Phase, type Step, type StepKind } from './live'
 import { fmtDuration, stopRun, useNow, type Run } from './runs'
 import { BrainTrail } from './BrainTrail'
@@ -225,7 +226,7 @@ export function Activity({ run, bot, here }: { run: Run; bot?: Bot; here?: boole
   const title = running ? (cur ? inWords(cur) : 'Getting started') : run.status === 'done' ? 'Finished' : stopped ? 'Stopped' : 'Failed'
   const done = running ? lately(run.steps) : []
   const own = cur?.kind === 'write' ? plainRows(cur).map((r) => r.text) : undefined
-  const toWrite = own?.length ? own : [run.task.slice(0, 200), ...lately(run.steps, 8).reverse()] // the writing scene's words
+  const toWrite = own?.length ? own : [questionLine(run.task).slice(0, 200), ...lately(run.steps, 8).reverse()] // the writing scene's words
   return (
     <section className="act" aria-label="What the bot is doing right now" data-running={running || undefined}>
       <div className="act-stage" data-here={here || undefined}>

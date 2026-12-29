@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Bot } from '../api'
 import { DeskMarkdown, FoldedMarkdown } from '../components/DeskMarkdown'
 import { Activity, Behind } from './Activity'
+import { Asked } from './Attach'
 import { ResearchPackView } from '../research/ResearchPack'
 import { parseAnswer, sayVerdict } from './answer'
 import { BarChart, CaseCard, Checklist, GradeCard, LevelsChart, MetricTiles, ScoreCard, Timeline, ValuationChart, VerdictChip } from './ReportVisuals'
@@ -104,7 +105,7 @@ export function RunState({ run }: { run: Run }) {
 export function RunView({ run, bot, here }: { run: Run; bot?: Bot; here?: boolean }) {
   return (
     <>
-      <p className="run-q selectable"><span className="sr-only">Your question: </span>{run.task}</p>
+      <p className="run-q selectable"><span className="sr-only">Your question: </span><Asked question={run.task} /></p>
       {run.status === 'running' && <Activity run={run} bot={bot} here={here} />}
       {run.status === 'error' && (
         <div className="desk-error" role="alert">

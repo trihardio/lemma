@@ -1,7 +1,7 @@
 ---
 type: system
 tags: [system, handoff]
-updated: 2026-12-29
+updated: 2026-12-30
 source: claude
 ---
 # Handoff
@@ -9,6 +9,13 @@ source: claude
 Where the last closed tab left off, for any new or running Claude tab. Written on Rassam's word "saveall"
 ([[Trigger Words]]). Newest first; keep the latest five. This note points to the work, and the linked notes hold the
 detail. Check the state of a file before relying on a line here.
+
+## 2026-12-30 (tab "TP SL drawing not moving")
+**Nothing is half done.** Rassam typed "Save all, release", so this entry ships with the work below.
+- **Done (D-261):** the red and green box of an open paper trade follows its stop and target, also while a line is dragged. A level moved past the entry has no zone; closed trades keep the levels they started with. Start from `tradeBox` in `ui/src/chart/paperlayer.ts`; tests in `ui/tests/paperlayer.test.ts`.
+**Found, not mended:** after two days up, the backend stopped answering. It held `tkr-tz.db`, the time zone cache of yfinance, open 535 times, and the Mac was also short of memory. `make api-reload` brought it back. Start by finding which calls leave that cache open (`lsof -p` on the backend shows the count).
+**Not checked:** a stop moved into profit in a browser (a unit test covers it), the installed desktop app and Windows.
+**Running:** nothing from this tab.
 
 ## 2026-12-29, evening (tab "Scan for setups scroll position persistence")
 **Nothing is half done.** Rassam typed "saveall release", so this entry ships with the work below.
@@ -48,15 +55,3 @@ Rassam gave the word "release" with "saveall", so this entry ships with the work
 **Good to know:** two halves of the test suite may not run at the same time with `test_strategy_editor.py` in one and `test_screener_scan.py` in the other: the first writes a file into `strategies/` for a moment.
 **Not checked:** the installed desktop app and Windows.
 **Waits for Rassam:** nothing.
-
-## 2026-12-25, 20:50 (tab "Round 23 3 p.m. deadline")
-**Nothing is half done.** Rassam gave the word "release" at 20:45, so this entry ships with the round. Round 23 ran from 07:22: 16 labs, 26 claims, all reviewed (15 held, 11 weaker). Results: [[2026-12-25 Strategies round 23]], choices: D-252, log: `scripts/research/round23/STATE.md`.
-- **Done:** nine new paper accounts and "The Whole Plan" (adds six of them up, places no orders), a pass line and a drop line on every account, a warning beside IDX stocks with weak quarterly earnings, and repairs to accounts
-  that traded late or could not book a day.
-- **Changed for tests:** a test of a paper account must patch `bot.DIR` and its cache folder. Once an account is live, the running app holds the same lock and files.
-**Next tab, start here:** between 1 and 4 January 2027 run `wire_fix_clock.py` and `wire_small_coin_carry_five.py` (`days`, then `picks`) in `scripts/research/round23/`, set new shares in
-`config/round23/whole_plan.json`, and reload the app.
-**Not checked:** a real broker's margin for small companies, real opening fills, and the new stock accounts on their first live session (Monday 28 December).
-**Known:** Leveraged Engines A and B show about $122 and $70 too much until that session. The LSE Data allowance is used up until 08:00 on 26 December.
-**Running:** nothing from this tab.
-**Waits for Rassam:** nothing. The two open questions are answered in D-253: a stopped account trades on, marked "no real money", and the list is cut on 31 March 2027, not now.

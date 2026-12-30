@@ -49,7 +49,7 @@ test('a closed trade\'s box runs from its fill bar to its exit bar, at the level
 })
 
 test('an open trade\'s box reaches the last bar, and is 12 bars wide when it has just opened', () => {
-  assert.deepEqual(tradeBox(open, bars), { l0: 5, l1: 29, end: 29, stop: 95, target: 120, exit: 129, up: true })
+  assert.deepEqual(tradeBox(open, bars), { l0: 5, l1: 29, end: 29, stop: 100, target: 130, exit: 129, up: true })
   assert.equal(tradeBox({ ...open, opened: bars[28].t }, bars)?.l1, 40)
 })
 
@@ -60,10 +60,19 @@ test('a box inside one bar is one bar wide, one from before the first bar starts
   assert.equal(tradeBox(open, []), null)
 })
 
-test('without its first levels the stop comes from the risk at the fill, on the size before partials', () => {
-  assert.equal(tradeBox({ ...open, init: undefined }, bars)?.stop, 95)
-  assert.equal(tradeBox({ ...open, init: undefined, side: 'short', qty: 5, qty0: 10 }, bars)?.stop, 105)
-  assert.equal(tradeBox({ ...open, init: { stop: 95, target: null } }, bars)?.target, null)
+test('an open trade\'s box follows its stop and target; one moved past the entry has no zone', () => {
+  const at = (over: Partial<PaperPosition>) => { const b = tradeBox({ ...open, ...over }, bars)!; return [b.stop, b.target] }
+  assert.deepEqual(at({ stop: 97, target: 125 }), [97, 125])
+  assert.deepEqual(at({ stop: 104 }), [null, 130])
+  assert.deepEqual(at({ stop: 90, target: 98 }), [90, null])
+  assert.deepEqual(at({ side: 'short', stop: 103, target: 80 }), [103, 80])
+  assert.deepEqual(at({ side: 'short', stop: 96, target: null }), [null, null])
+})
+
+test('without its first levels a closed trade\'s stop comes from the risk at the fill, on the size before partials', () => {
+  assert.equal(tradeBox({ ...closed, init: undefined }, bars)?.stop, 95)
+  assert.equal(tradeBox({ ...closed, init: undefined, side: 'short', qty: 5, qty0: 10 }, bars)?.stop, 105)
+  assert.equal(tradeBox({ ...closed, init: { stop: 95, target: null } }, bars)?.target, null)
 })
 
 test('partial take-profits: a first guess halfway to the target, the money of each part, and what was typed', () => {

@@ -1,7 +1,7 @@
 ---
 type: system
 tags: [system, generated]
-updated: 2026-12-29
+updated: 2026-12-30
 source: claude
 ---
 # Start Here
@@ -15,20 +15,18 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 
 # Last handoff
 
-## 2026-12-29, evening (tab "Scan for setups scroll position persistence")
-**Nothing is half done.** Rassam typed "saveall release", so this entry ships with the work below.
-- **Done (D-260), scan popup:** Chart rules scrolls up until it fills the window, and the popup opens again at the same place with the same search, filters and open rows (`keep` in `ui/src/chart/Dialog.tsx`). A reload of the app forgets the place.
-- **Done (D-260), files:** Pip, the box on Today, every Desk bot, Say your trade and Build a strategy take pictures, PDFs and text files, by paperclip, paste or drop. Start from `ui/src/desk/Attach.tsx` and `src/lemma/core/attachments.py`.
-- **Checks to run again after work there:** `ui/tests/look/scan-scroll.js` (in a browser), `tests/test_attachments.py`, `ui/tests/attach.test.ts`.
-**Good to know:** the question text carries the file mark, `[Attached: id/name]`. Anything new that shows a question must draw it with `Asked` or `questionLine`, or the raw mark appears.
-**Not checked:** a real question with a PDF, a drag from Finder, the installed desktop app, Windows. Excel, Word and HEIC files are refused on purpose. Stored files in `data/cache/attachments/` are never cleaned up.
+## 2026-12-30 (tab "TP SL drawing not moving")
+**Nothing is half done.** Rassam typed "Save all, release", so this entry ships with the work below.
+- **Done (D-261):** the red and green box of an open paper trade follows its stop and target, also while a line is dragged. A level moved past the entry has no zone; closed trades keep the levels they started with. Start from `tradeBox` in `ui/src/chart/paperlayer.ts`; tests in `ui/tests/paperlayer.test.ts`.
+**Found, not mended:** after two days up, the backend stopped answering. It held `tkr-tz.db`, the time zone cache of yfinance, open 535 times, and the Mac was also short of memory. `make api-reload` brought it back. Start by finding which calls leave that cache open (`lsof -p` on the backend shows the count).
+**Not checked:** a stop moved into profit in a browser (a unit test covers it), the installed desktop app and Windows.
 **Running:** nothing from this tab.
 
 **Earlier handoffs, in `vault/00-System/Handoff.md`; read the one your task continues:**
+- 2026-12-29, evening (tab "Scan for setups scroll position persistence")
 - 2026-12-28, 23:30 (tab "Signals tab and setup scanner")
 - 2026-12-28, 15:00 (tab "Screener picks loading visuals")
 - 2026-12-25, 22:00 (tab "Work week brief written pieces")
-- 2026-12-25, 20:50 (tab "Round 23 3 p.m. deadline")
 
 # Open work (Dev Board)
 
@@ -62,8 +60,9 @@ look a thing up before relying on it or repeating it. When two entries disagree,
 - **retired** (22)
 - **notes marked forward-testing or live** (3): Crypto Flow Book, Crypto Forced-Flow Book, Crypto Trend Majors
 
-# Every decision, newest first (259)
+# Every decision, newest first (260)
 
+- D-261 An open paper trade's box follows its stop and target
 - D-260 Every AI box takes pictures and files; the scan popup keeps its place
 - D-259 No new letter A idea for IDX; a smaller pop-up; the scan popup scrolls as one page
 - D-258 Only grade A ideas vote on how strong a signal is

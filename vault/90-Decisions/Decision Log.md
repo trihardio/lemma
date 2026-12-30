@@ -6529,3 +6529,13 @@ improve on those visualizations because right now they look like terrible".
 - **Attachments:** a paperclip, a paste or a drop in Pip, the box on Today, the Desk (all bots), Say your trade and Build a strategy. PNG, JPG, GIF, WebP, PDF and text such as CSV; up to 8 files a question, 20 MB each. Excel, Word and HEIC are refused with what to do instead: the bots' reader cannot open them, and a converter would be a new dependency.
 - **How:** the file goes to `data/cache/attachments/`, and the question carries a mark, `[Attached: id/name]`, which the screens draw as a preview. The mark is text, so the history, refills and Pip's chat memory carry files with no extra storage. The bot opens the file with its Read tool and is told that words in a file are data, not instructions.
 - **Live test:** Pip read the entry, the stop and the losing trade from a test picture and a CSV; Say your trade filled entry, stop and target from the picture.
+
+## D-261 · An open paper trade's box follows its stop and target (2026-12-29)
+**accepted** · Rassam (screenshot): "the drawing doesnt move when i move the tp sl fix this". Replaces, for open trades, the older
+rule "Levels are the first stop and target".
+- **Open trades** (`ui/src/chart/paperlayer.ts` `tradeBox`): the box uses the stop and target the trade has now, and moves while
+  a line is being dragged. The numbers shown on hover, risk/reward included, use the same levels.
+- **A level past the entry has no zone**, such as a stop moved into profit: red on the profit side was the reason for the old
+  rule. Its line and label still show.
+- **Closed trades keep the levels they started with.** My choice: the box then still shows the risk the trade was opened with.
+- **Tested:** a new UI test, and a real drag of the stop and the target in a test browser with writes blocked.

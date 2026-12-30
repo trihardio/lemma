@@ -48,17 +48,22 @@ export function fillsOf(p: AnyTrade): { t: number; buy: boolean }[] {
 }
 
 /** A trade's long/short box in bar indexes, from its fill bar to its exit bar (`end`). An open one reaches the last bar
- * and is at least 12 bars wide, as a new plan's box. Stop and target are the ones it started with: a stop moved past the
- * entry would put the red zone on the profit side. Null when it ended before the first bar. */
+ * and is at least 12 bars wide, as a new plan's box, and follows its stop and target as they move; one moved past the
+ * entry has no zone (null), or red would lie on the profit side. A closed one keeps the levels it started with. Null when
+ * it ended before the first bar. */
 export function tradeBox(p: AnyTrade, c: Candle[]) {
   const closed = 'closed' in p, end = closed ? barAt(c, p.closed) : c.length - 1
   if (end < 0) return null
   const i = barAt(c, p.opened), l0 = i < 0 ? logicalOfTime(c, p.opened) : i
   const d = p.side === 'long' ? 1 : -1, exit = closed ? p.exit : c[end].c
+  const first = p.init ?? { stop: p.entry - (d * p.risk) / (p.qty0 ?? p.qty), target: p.target } // broker.py `first_stop`
+  const levels: { stop: number | null; target: number | null } = closed ? first : {
+    stop: d * (p.entry - p.stop) >= 0 ? p.stop : null,
+    target: p.target !== null && d * (p.target - p.entry) >= 0 ? p.target : null,
+  }
   return {
     l0, l1: Math.max(end, l0 + (closed ? 1 : 12)), end, exit, up: d * (exit - p.entry) >= 0,
-    stop: p.init ? p.init.stop : p.entry - (d * p.risk) / (p.qty0 ?? p.qty), // broker.py `first_stop`
-    target: p.init ? p.init.target : p.target,
+    stop: levels.stop, target: levels.target,
   }
 }
 
@@ -72,10 +77,10 @@ export function tradeStats(p: AnyTrade, b: NonNullable<ReturnType<typeof tradeBo
     const dist = Math.abs(v - p.entry)
     return `${name}: ${fmtNum(dist, dec)} (${fmtNum((dist / p.entry) * 100, 3)}%) ${fmtNum(Math.round(dist * 10 ** dec), 0)}, Amount: ${cash(pnlAt(whole, v))}`
   }
-  const pnl = closed ? p.pnl : pnlAt(p, b.exit), risk = Math.abs(p.entry - b.stop)
+  const pnl = closed ? p.pnl : pnlAt(p, b.exit), risk = b.stop === null ? 0 : Math.abs(p.entry - b.stop)
   return {
     long: p.side === 'long',
-    tText: b.target === null ? null : level('Target', b.target), sText: level('Stop', b.stop),
+    tText: b.target === null ? null : level('Target', b.target), sText: b.stop === null ? null : level('Stop', b.stop),
     pnl: [`${closed ? 'Closed' : 'Open'} PnL: ${cash(pnl)} (${fmtR(p.risk ? pnl / p.risk : null, 2)}), Qty: ${fmtQty(whole.qty)}`,
       `Risk/reward ratio: ${b.target === null || !risk ? '—' : fmtNum(Math.abs(b.target - p.entry) / risk, 2)}`],
   }
@@ -177,7 +182,9 @@ export class PaperLayer implements ISeriesPrimitive<Time> {
     const c = this.candles(), ts = chart.timeScale()
     ctx.save()
     this.boxes = []
-    for (const p of this.trades) {
+    for (const t of this.trades) {
+      // the open position's box takes the lines' levels, so it moves with a line being dragged
+      const p = this.levels && t.id === this.pos?.id && !('closed' in t) ? { ...t, stop: this.levels.stop, target: this.levels.target } : t
       const b = tradeBox(p, c)
       if (!b) continue
       const x0 = xOfLogical(ts, b.l0), x1 = xOfLogical(ts, b.l1), xb = xOfLogical(ts, b.end)
